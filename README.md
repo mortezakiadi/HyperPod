@@ -10,6 +10,7 @@ A plain-words summary of the [AWS SageMaker HyperPod documentation](https://docs
 
 | Topic | Docs pages | Workshop pages | What it covers |
 |---|---|---|---|
+| [Getting started and operations](getting-started/index.html) | 17 | 11 | Quickstart, prerequisites, IAM and encryption, then topology, cluster events, operations and AMIs. |
 
 ## How it is built
 
