@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Training on EKS | SageMaker HyperPod</title>
+<meta name="description" content="Training on EKS: a plain-words summary of the AWS SageMaker HyperPod documentation and workshops.">
+<meta property="og:title" content="SageMaker HyperPod">
+<meta property="og:description" content="A plain-words summary of the AWS SageMaker HyperPod documentation and three AWS workshops, one page per topic.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<main>
+  <nav class="wrap menu" aria-label="Site">
+    <a href="../index.html">All topics</a>
+    <a href="https://mortezakiadi.github.io/aboutme/">About me</a>
+    <a href="https://github.com/mortezakiadi/HyperPod">Source on GitHub</a>
+    <a href="#contact">Contact me</a>
+  </nav>
+
+  <header class="wrap hero page-hero">
+    <div>
+      <a class="back" href="../index.html">&larr; Back to SageMaker HyperPod</a>
+      <h1>SageMaker HyperPod: Training on EKS</h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true">
+        <path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/>
+      </svg>
+      <p class="lede">A summary, in my own words, of what the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a> and the <a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US">SageMaker HyperPod EKS for AWS Hosted Events</a> and <a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US">SageMaker HyperPod EKS</a> workshops say about training on EKS. The SageMaker HyperPod EKS workshop says it is no longer maintained, so where it and the docs differ, this page follows the docs. Each branch groups a few related pages and lists them at its end. Click a line to see the details.</p>
+    </div>
+  </header>
+
+  <section class="wrap blog" id="run-jobs" data-stop data-c="#A6DCF7" data-icon="robot" data-title="Running jobs" data-say="Data scientists send training jobs to an EKS-orchestrated cluster with the HyperPod CLI or with plain kubectl." data-say2="Either way, a job can resume on its own after a node fails." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>Running jobs</h2>
+      <p>The two everyday ways to submit and manage training jobs: the HyperPod CLI and <code>kubectl</code>. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-run-jobs.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">1.1</span><span class="m-title">Two ways in</span><span class="m-sum">The HyperPod CLI and native <code>kubectl</code> both find clusters, submit jobs and manage them.</span></summary>
+        <ul><li>The CLI takes a job schema file, and can list, describe, cancel and run commands in jobs.</li><li>Scientists can use the Kubeflow Training Operator within the compute quotas HyperPod manages, and SageMaker AI-managed MLflow to track experiments and runs.</li><li>Jobs sent either way let HyperPod count GPU and CPU hours per namespace, which is per team.</li><li>Those hours feed usage reports: allocated against borrowed use, team use for audits over up to 180 days, and cost split by task governance policy. The reports need their own infrastructure installed, and the docs strongly advise setting up task governance too.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.2</span><span class="m-title">Installing the HyperPod CLI</span><span class="m-sum">Clone the <code>sagemaker-hyperpod-cli</code> repo from GitHub and install it with pip.</span></summary>
+        <ul><li>Your local Python must be 3.8 to 3.11. Check the README of the CLI repo for the other prerequisites.</li><li>Run <code>hyperpod --help</code> to test the install.</li><li>A data scientist also needs an IAM role and Kubernetes RBAC that the cluster admins set up.</li><li>The w3 workshop calls the CLI a wrapper on <code>kubectl</code> and the AWS CLI, so scientists can work with a YAML file and never touch <code>kubectl</code>. It needs Helm, clones the <code>release_v2</code> branch, and suggests a Python virtual environment.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.3</span><span class="m-title">The CLI commands</span><span class="m-sum">Cluster, job and pod commands. The repo README has the full reference.</span></summary>
+        <ul><li><code>get-clusters</code> lists the clusters your IAM permissions let you submit to. It also shows the idle instances and the maximum capacity, grouped by health check status such as <code>BurnInPassed</code>.</li><li><code>connect-cluster</code> points <code>kubectl</code> at one HyperPod cluster and namespace.</li><li><code>start-job</code> submits a job. Job names are unique per namespace, and CLI arguments can override the YAML spec.</li><li><code>get-job</code> and <code>list-jobs</code> show jobs. <code>cancel-job</code> stops and deletes a job and frees its compute. It cannot be resumed, so you start a new one.</li><li><code>list-pods</code>, <code>get-log</code> and <code>exec</code> work on the pods of a job.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.4</span><span class="m-title">Starting a job with the CLI</span><span class="m-sum">First install the Kubeflow Training Operator with the Helm chart.</span></summary>
+        <ul><li><code>hyperpod get-clusters</code>, then <code>hyperpod connect-cluster</code>, then <code>hyperpod start-job</code>.</li><li>The required options are the job name, the container image, the entry script, the instance type and the node count. Or put everything in a file and pass <code>--config-file</code>.</li><li>Auto-resume takes <code>--auto-resume</code> (off by default), <code>--max-retry</code> (1 if not set) and <code>--restart-policy</code>, which can be <code>Always</code>, <code>OnFailure</code>, <code>Never</code> or <code>ExitCode</code>.</li><li>For auto-resume to work with node resiliency, the restart policy must be <code>OnFailure</code>, the default, and the job must run in <code>kubeflow</code> or a namespace that starts with <code>hyperpod</code>.</li><li>Queueing needs Kueue. <code>--scheduler-type</code> defaults to Kueue, <code>--queue-name</code> names a queue that admins made with <code>CreateComputeQuota</code>, and <code>--priority</code> names a workload priority class.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.5</span><span class="m-title">Jobs with kubectl</span><span class="m-sum">Install the Kubeflow Training Operator with Helm, and check its pod runs in the <code>kubeflow</code> namespace.</span></summary>
+        <ul><li>Training job auto-resume needs Training Operator release 1.7.0, 1.8.0 or 1.8.1.</li><li>Submit a job file with <code>kubectl apply -f</code>.</li><li><code>kubectl get -o yaml</code> on the job shows its submission and completion times, status and configuration.</li><li><code>kubectl delete -f</code> on the same file stops the job and deletes its resources.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.6</span><span class="m-title">Auto-resume with kubectl</span><span class="m-sum">HyperPod adds job auto-resume to Kubernetes jobs through the Kubeflow Training Operator.</span></summary>
+        <ul><li>The cluster needs enough nodes that passed the health check, with <code>sagemaker.amazonaws.com/node-health-status</code> set to <code>Schedulable</code>. A node selector on that label is recommended.</li><li>In the PyTorchJob, add the annotations <code>sagemaker.amazonaws.com/enable-job-auto-resume: "true"</code> and <code>sagemaker.amazonaws.com/job-max-retry-count</code>, and set <code>restartPolicy</code> to <code>OnFailure</code>.</li><li><code>kubectl describe pytorchjob</code> shows the restarts. In one pattern you see <code>PyTorchJobRestarting</code> warnings that name the failed replica. In the other, the pods are just created again.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">1.7</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-run-jobs.html">Running jobs on clusters</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-run-jobs-access-nodes.html">Installing the HyperPod CLI</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-hyperpod-cli-reference.html">HyperPod CLI commands</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-run-jobs-hyperpod-cli.html">Running jobs using the HyperPod CLI</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-run-jobs-kubectl.html">Running jobs using kubectl</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/01-cluster/08-hyperpod-cli">Workshop: SageMaker HyperPod EKS, d. Install HyperPod CLI</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="training-operator" data-stop data-c="#BDEBA3" data-icon="helm" data-title="The HyperPod training operator" data-say="The HyperPod training operator restarts only the process that failed, not the whole job." data-say2="It also reads your training logs to catch hangs, slow steps and loss spikes." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>The HyperPod training operator</h2>
+      <p>What the operator does, how to install it, the job spec and log rules it reads, and the two workshop labs that use it. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-operator.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">2.1</span><span class="m-title">What it is</span><span class="m-sum">An operator that runs distributed training on large GPU clusters and recovers from faults at the process level.</span></summary>
+        <ul><li>Older setups restart the whole job on a failure. This operator fixes just the broken process, so training is disrupted less and costs less.</li><li>It detects hung jobs, and works with HyperPod health monitoring and observability to watch metrics such as loss spikes and falling throughput.</li><li>You write recovery policies in YAML, with no code changes.</li><li>Kueue is not required, but an admin can add it for better scheduling.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.2</span><span class="m-title">Supported versions</span><span class="m-sum">It needs the latest HyperPod AMI. Upgrade with <code>UpdateClusterSoftware</code>.</span></summary>
+        <ul><li>Kubernetes 1.31 to 1.37.</li><li>Suggested Kueue versions are v0.12.2 and v0.12.3.</li><li>PyTorch 2.4.0 to 2.7.1.</li><li>If you use task governance, it must be the latest version too, and the governance add-on must be v1.3.0-eksbuild.1 or higher.</li><li>AWS collects some aggregated, anonymized operational metrics, fully automated and with no human review of the training workload.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.3</span><span class="m-title">Before you install</span><span class="m-sum">An EKS-orchestrated HyperPod cluster on the latest AMI, cert-manager, and the EKS Pod Identity Agent.</span></summary>
+        <ul><li>Add the Pod Identity Agent from the console or as the <code>eks-pod-identity-agent</code> add-on with the CLI.</li><li>If the nodes run in a private VPC, set up PrivateLink endpoints for the SageMaker AI API and for EKS Auth.</li><li>The nodes' subnets and security group must let traffic reach those endpoints, or the add-on install can fail.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.4</span><span class="m-title">Three ways to install</span><span class="m-sum">The SageMaker AI console, the EKS console, or the AWS CLI. The consoles are simpler, the CLI lets you customize more.</span></summary>
+        <ul><li>SageMaker AI console, recommended: on the cluster's Dashboard tab, install the training operator add-on. It creates an execution role close to the <code>AmazonSageMakerHyperPodTrainingOperatorAccess</code> managed policy and the pod identity association for you.</li><li>EKS console: tag the HyperPod cluster <code>SageMaker:true</code> first, or the install fails. Then choose Get more add-ons, keep the latest version, and pick a pod identity role or create the recommended one.</li><li>CLI: give the role a trust policy for <code>pods.eks.amazonaws.com</code>, attach the managed policy, and create a pod identity association for the <code>hp-training-operator-controller-manager</code> service account in <code>aws-hyperpod</code>. Then run <code>create-addon</code> for <code>amazon-sagemaker-hyperpod-training-operator</code>. With no version given, you get the latest.</li><li>The roles the consoles create only reach the cluster you install into. Unless you widen them, a remove and reinstall needs a new role.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.5</span><span class="m-title">Upgrades and settings</span><span class="m-sum">Change the add-on version in the EKS console, or with <code>describe-addon-versions</code> and <code>update-addon</code>.</span></summary>
+        <ul><li>Checkpointless training and elastic training need add-on version 1.2.0 or later.</li><li>The operator stays backwards compatible, so you can upgrade from any version to 1.2.0 or later.</li><li>Going back below 1.2.0 means deleting the running jobs first and submitting them again afterwards.</li><li>The controller defaults to a request of 1 CPU and 2Gi of memory and a limit of 2 CPU and 4Gi, on nodes labelled <code>sagemaker.amazonaws.com/compute-type: "hyperpod"</code>. Try the defaults before you change them.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.6</span><span class="m-title">The HyperPod elastic agent</span><span class="m-sum">An extension of PyTorch's ElasticAgent that must be in your training image.</span></summary>
+        <ul><li>It runs the lifecycle of the training workers in each container and talks to the operator.</li><li>Install the <code>hyperpod-elastic-agent</code> package and launch with <code>hyperpodrun</code>, which takes the usual <code>torchrun</code> arguments.</li><li>Checkpointless and elastic training need agent version 1.1.0 or later.</li><li>Its extra arguments include the shutdown signal (<code>SIGKILL</code> by default) and a 15-second shutdown timeout, an agent server on port 8080, scripts to run before and after training, and <code>--inprocess-restart</code> with its timeout.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.7</span><span class="m-title">The job spec</span><span class="m-sum">A <code>HyperPodPyTorchJob</code> resource, submitted with <code>kubectl apply</code>.</span></summary>
+        <ul><li><code>jobMaxRetryCount</code> caps restarts at the process level.</li><li><code>numRestartBeforeFullJobRestart</code> is how many process restarts come before a restart of the whole job, counted over <code>evalPeriodSeconds</code>. <code>maxFullJobRestarts</code> is how many whole-job restarts come before the job fails.</li><li><code>cleanPodPolicy</code> picks which pods to clean up: <code>All</code>, <code>OnlyComplete</code> or <code>None</code>.</li><li>For more resiliency, set <code>spares</code> to reserve spare nodes. The operator uses them with Kueue when a job fails, so a job with spares and no Kueue fails.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.8</span><span class="m-title">Log monitoring rules</span><span class="m-sum">Rules in <code>logMonitoringConfiguration</code> read the training log and mark the job hanging, slow or faulted.</span></summary>
+        <ul><li>Write your training log to <code>sys.stdout</code>. The agent watches it there and saves it under <code>/tmp/hyperpod/</code>.</li><li>Each rule has a <code>logPattern</code>. <code>expectedStartCutOffInSeconds</code> sets the wait for the first match and <code>expectedRecurringFrequencyInSeconds</code> the gap between matches. Missing either makes the rule HANGING.</li><li><code>metricThreshold</code> and an <code>operator</code> (<code>gt</code>, <code>gteq</code>, <code>lt</code>, <code>lteq</code> or <code>eq</code>) test a captured number. <code>metricEvaluationDataPoints</code>, 1 by default, is how many SLOW results in a row mark the job SLOW.</li><li><code>stopPattern</code> turns a rule off at a matching line. <code>faultOnMatch</code> faults the job as soon as the pattern matches.</li><li>The docs' samples: a first log line within 60 seconds and then every 10 seconds; a loss above 2.0 for 5 points; TFLOPs under 100 for 5 points; and an out-of-memory error as an instant fault.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.9</span><span class="m-title">Task governance and Kueue</span><span class="m-sum">Both are optional ways to share and schedule the cluster.</span></summary>
+        <ul><li>With task governance, label the job with its queue, <code>hyperpod-ns-&lt;team&gt;-localqueue</code>, and its priority class, <code>&lt;name&gt;-priority</code>, as <code>kueue.x-k8s.io</code> labels.</li><li>To use your own Kueue, follow its install guide and add <code>HyperPodPytorchJob.v1.sagemaker.amazonaws.com</code> to <code>externalFrameworks</code> in the controller manager config.</li><li>The sample queues are a cluster queue with a quota of 16 CPUs, 16 GPUs and 16 pods, a local queue, a resource flavor, and two priority classes valued 1000 and 500.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.10</span><span class="m-title">Monitoring and troubleshooting</span><span class="m-sum">The operator works with the managed Grafana and Prometheus observability add-on.</span></summary>
+        <ul><li>Without that add-on, scrape it into Amazon Managed Service for Prometheus with a <code>ServiceMonitor</code> on port 8081, path <code>/metrics</code>, every 15 seconds.</li><li>It reports jobs created, deleted, completed, failed and auto-restarted, plus restart latency and fault detection latency.</li><li>Install fails: check the supported versions, and update the AMI if it is too old.</li><li>A task governance version error means the add-on is older than v1.3.0-eksbuild.1.</li><li>Not authorized for calls such as <code>DescribeClusterNode</code> means the IAM setup for the Pod Identity Agent is wrong.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.11</span><span class="m-title">Lab: installing it (w3)</span><span class="m-sum">The SageMaker HyperPod EKS workshop installs the operator by hand on its cluster.</span></summary>
+        <ul><li>It installs cert-manager v1.18.2.</li><li>It gives the execution role a policy for <code>eks-auth:AssumeRoleForPodIdentity</code> and <code>sagemaker:DescribeClusterNode</code>, and a trust policy for both SageMaker and EKS pods.</li><li>It creates the pod identity association, installs the add-on from the EKS console, and checks that the controller manager pod runs in <code>aws-hyperpod</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.12</span><span class="m-title">Lab: submitting a job (w3)</span><span class="m-sum">The FSDP Llama 3.1 8B example, dressed up for the operator.</span></summary>
+        <ul><li>It builds the FSDP image from the awsome-distributed-training repo and pushes it to ECR.</li><li>With <code>kubectl</code>, the job fails if no loss line shows in the first 300 seconds, or if loss lines stop for 900 seconds. It allows 3 process restarts before a full restart, and 10 retries in all.</li><li>For auto-resume from a checkpoint, mount an FSx for Lustre claim and point the checkpoint paths at <code>/fsx/checkpoints</code>, so every node shares them.</li><li>The other way in is the v3 HyperPod CLI, <code>hyp create hyp-pytorch-job</code>, from <code>pip install sagemaker-hyperpod</code>. Its example expects 8 <code>ml.g5.8xlarge</code> instances and a claim named <code>fsx-claim</code>.</li><li><code>--debug</code> prints the YAML the CLI would submit, and <code>--max-retry</code> caps the process-level restarts. Parts of the workshop, such as the recipes, still use the older v2 <code>hyperpod</code> command.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.13</span><span class="m-title">Lab: resiliency and the Training dashboard (w3)</span><span class="m-sum">Break a node on purpose and watch the operator recover.</span></summary>
+        <ul><li>It follows the logs of all pods with kubetail.</li><li>It labels a random node <code>UnschedulablePendingReboot</code>. The job status then shows a <code>NodeFault</code> and how many milliseconds the fix took.</li><li>Setting the start cut-off to 1 second makes the job raise <code>LogStateHanging_JobStart</code>, a way to test your own rules.</li><li>The restart happens inside the container, only for the faulty process on the faulty node, not for every pod.</li><li>With the managed Grafana add-on, a Training dashboard shows the operator's metrics, such as auto restart count, task resiliency, latency and time to first byte.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.14</span><span class="m-title">Lab: training ESM2 (w2)</span><span class="m-sum">The hosted-events workshop trains a protein language model with the operator in about 15 minutes.</span></summary>
+        <ul><li>The model is ESM2 from Meta AI, the 8M-parameter size of six on Hugging Face. The data is UniRef50, pre-tokenized in Apache Arrow format at <code>/fsx/arrow</code>.</li><li>The job runs FSDP on 2 <code>ml.g7.2xlarge</code> instances, saves a checkpoint every 50 steps, and writes its output under <code>/fsx/esm/output</code>.</li><li>It first checks the operator pods in <code>aws-hyperpod</code>, and installs the add-on from the console or CLI if they are missing.</li><li>Only <code>/shared</code> is mounted on the Code Editor, so a throwaway pod on <code>fsx-claim</code> is how you look at the data and the checkpoints. Look, but do not change anything there.</li><li>Its rules are wider: 900 seconds for the first loss line and 1200 seconds between lines, with one full-job restart allowed. The YAML is a template filled in with <code>envsubst</code>.</li><li>A <code>SIGTERM</code> traceback after the final metrics is the normal shutdown. The job's status shows <code>Completed</code>.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">2.15</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-operator.html">Training operator</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-operator-install.html">Installation</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-operator-usage.html">Usage</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-operator-troubleshooting.html">Troubleshooting</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/09-hp-training-operator">Workshop: SageMaker HyperPod EKS, 9. HyperPod Training Operator</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/09-hp-training-operator/01-setup">Workshop: SageMaker HyperPod EKS, a. Setup</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/09-hp-training-operator/02-train">Workshop: SageMaker HyperPod EKS, b. Submit a job</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/09-hp-training-operator/03-training-op-observability">Workshop: SageMaker HyperPod EKS, c. HyperPod Training Operator Observability</a></li><li><a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US/02-fsdp">Workshop: SageMaker HyperPod EKS for AWS Hosted Events, 2. HyperPod training operator job</a></li><li><a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US/02-fsdp/01-setup">Workshop: SageMaker HyperPod EKS for AWS Hosted Events, a. Setup for environment</a></li><li><a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US/02-fsdp/02-train">Workshop: SageMaker HyperPod EKS for AWS Hosted Events, b. Training</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="train-pytorch" data-stop data-c="#FFB3CF" data-icon="robot" data-title="Training a PyTorch model" data-say="The newer HyperPod CLI and its Python SDK turn a PyTorch training job into one command." data-say2="The workshop labs train with FSDP on GPUs and with DDP on cheap CPU nodes." style="--c:#FFB3CF">
+    <div class="blog-head">
+      <h2>Training a PyTorch model</h2>
+      <p>Training with the <code>hyp</code> CLI and SDK, then the workshop's FSDP and CPU labs with <code>kubectl</code> and the older CLI. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/getting-started-hyperpod-training-deploying-models.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">3.1</span><span class="m-title">The HyperPod CLI and SDK</span><span class="m-sum"><code>pip install sagemaker-hyperpod</code> gives you the <code>hyp</code> command and a Python SDK.</span></summary>
+        <ul><li>They are made for data scientists and ML engineers who would rather work on models than on infrastructure.</li><li>You need an AWS account with HyperPod access, Python 3.9, 3.10 or 3.11, and the AWS CLI set up with credentials.</li><li>Pick a cluster with <code>hyp list-cluster</code> and <code>hyp set-cluster-context</code>, and check it with <code>hyp get-cluster-context</code>. Every later command goes to that cluster.</li><li>The docs walk through three cases: training a PyTorch model, then deploying a custom model or a JumpStart model. The two deploy cases are on the Deploying models page.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.2</span><span class="m-title">Creating a training job</span><span class="m-sum">The <code>hyp-pytorch-job</code> template shows only the parameters people use most.</span></summary>
+        <ul><li>Only <code>--job-name</code>, unique per job, and <code>--image</code>, the training container, are required.</li><li>The example adds the command and arguments, environment variables, the instance type, tasks per node, a label selector, nodes that passed deep health checks only, a Kueue queue and priority, a retry count, volumes and claims.</li><li><code>--output-s3-uri</code> says where the model artifacts go. Storing them in S3 is optional, and you can pick another place.</li><li>The SDK does the same from Python: build a <code>HyperPodPytorchJob</code> with replica specs and a run policy, then call <code>create()</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.3</span><span class="m-title">Watching it, then handing off</span><span class="m-sum">List, describe and read logs from the CLI or the SDK.</span></summary>
+        <ul><li>The CLI uses <code>hyp list</code>, <code>hyp describe</code> and <code>hyp get-logs</code> on <code>hyp-pytorch-job</code>. The SDK lists pods, reads pod logs, and refreshes the job status.</li><li>How long training takes depends on the model and the instance type, so watch the logs.</li><li>Moving from training to inference is manual for now. Check the artifacts are in the bucket, note the exact S3 path of the model file, and give that path to the custom endpoint.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.4</span><span class="m-title">Lab: FSDP setup (w3)</span><span class="m-sum">The SageMaker HyperPod EKS workshop's simplest multi-node lab: Llama 2 with PyTorch FSDP, no data prep.</span></summary>
+        <ul><li>It was checked on 8 <code>ml.g5.8xlarge</code> instances. The cluster needs the GPU and EFA device plugins and the Kubeflow training operator.</li><li>Building the image needs an x86-64 machine with Docker. Apple Silicon Macs are ARM, so use the SageMaker Code Editor, or <code>buildx</code> for <code>linux/amd64</code>.</li><li>It builds the <code>fsdp</code> image from the awsome-distributed-training repo and pushes it to ECR. The build takes about 5 to 7 minutes and the push about 6 to 8 from EC2 or CloudShell.</li><li><code>$DOCKER_NETWORK</code> is <code>--network=sagemaker</code> only if you deployed the Code Editor stack, because Studio containers use their own network setup.</li><li>The <code>allenai/c4</code> dataset streams from Hugging Face, so there is nothing to download. Your own data works too, as a Hugging Face dataset.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.5</span><span class="m-title">Lab: FSDP with kubectl (w3)</span><span class="m-sum">Fill in a manifest template, apply it, and find the pod that logs progress.</span></summary>
+        <ul><li>It needs a Hugging Face access token with read permission.</li><li><code>envsubst</code> fills the template with the instance type, node count, and GPUs and EFAs per node. A <code>ml.g5.8xlarge</code> has one of each.</li><li>On the first run, pods take about 3 to 4 minutes to start. An etcd pod runs beside the 8 workers.</li><li>One pod is elected master, and only its log shows training progress. Its <code>master_addr</code> log line tells you which one.</li><li><code>nvtop</code> inside a pod shows GPU use. <code>kubectl delete</code> stops the job.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.6</span><span class="m-title">Lab: FSDP with the HyperPod CLI (w3)</span><span class="m-sum">The same job from a CLI config file, with the older <code>hyperpod</code> command.</span></summary>
+        <ul><li>The config file holds the entry script and its arguments, the node count, the <code>kubeflow</code> namespace and the container image.</li><li>Its label selector requires nodes marked <code>Schedulable</code> and prefers nodes whose deep health check <code>Passed</code>.</li><li>It sets <code>restartPolicy</code> to <code>OnFailure</code>, turns on job auto-resume with up to 10 retries, and adds NCCL and PyTorch debug variables.</li><li><code>hyperpod connect-cluster</code>, then <code>start-job --config-file</code>, which returns a console URL. Then <code>get-job</code> (add <code>--verbose</code> for the full spec), <code>list-pods</code> and <code>get-log</code>.</li><li>If no logs show, look at the job and pods with <code>kubectl describe</code>. <code>cancel-job</code> stops it, and <code>list-jobs</code> should then be empty.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.7</span><span class="m-title">Lab: PyTorch DDP on CPU (w3)</span><span class="m-sum">The cheapest way to try HyperPod, checked on 2 <code>ml.m5.2xlarge</code> instances.</span></summary>
+        <ul><li>It needs the Kubeflow training operator, and an FSx for Lustre file system for checkpoints.</li><li>It builds a CPU image in about 3 to 5 minutes and pushes it to ECR. Or skip the build with the simple version, which applies a ready manifest.</li><li>The template expects the claim <code>fsx-pvc</code>, so rename it if yours is <code>fsx-claim</code>.</li><li>Raise the epochs from 5000 to 50000 if you want a longer job to test resiliency on.</li><li>Pods start in about 2 to 3 minutes, etcd handles the rendezvous, and the job saves its snapshot to <code>/fsx</code>.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">3.8</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/getting-started-hyperpod-training-deploying-models.html">Train and deploy models</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/train-models-with-hyperpod.html">Train a PyTorch model</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/02-fsdp">Workshop: SageMaker HyperPod EKS, 2. FSDP (g5/p4/p5)</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/02-fsdp/01-setup">Workshop: SageMaker HyperPod EKS, a. Setup</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/02-fsdp/02-train">Workshop: SageMaker HyperPod EKS, b. Training</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/02-fsdp/03-train-with-hyperpod-cli">Workshop: SageMaker HyperPod EKS, b. Training with HyperPod CLI</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/04-pytorch-cpu-ddp">Workshop: SageMaker HyperPod EKS, 4. (Workshop Studio) PyTorch DDP on CPU (t3/m5/c5)</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/04-pytorch-cpu-ddp/01-setup">Workshop: SageMaker HyperPod EKS, a. Setup</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/04-pytorch-cpu-ddp/02-train">Workshop: SageMaker HyperPod EKS, b. Training</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/04-pytorch-cpu-ddp/03-simple">Workshop: SageMaker HyperPod EKS, c. Simple Execution</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="trainium" data-stop data-c="#FFC777" data-icon="robot" data-title="Training on Trainium" data-say="Two workshop labs train Llama 3.1 8B on Trainium instances instead of GPUs." data-say2="One pre-trains with NeuronX Distributed, the other fine-tunes with LoRA through Optimum Neuron." style="--c:#FFC777">
+    <div class="blog-head">
+      <h2>Training on Trainium</h2>
+      <p>The SageMaker HyperPod EKS workshop's two Trainium labs, from setup to merged weights. <a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/03-trainium-nxd">Open the workshop page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">4.1</span><span class="m-title">What both labs need</span><span class="m-sum">A cluster with an instance group of at least one <code>trn1.32xlarge</code> or <code>trn1n.32xlarge</code>.</span></summary>
+        <ul><li>They were checked on one or two of either type.</li><li>The cluster needs the Neuron and EFA device plugins and the Kubeflow training operator.</li><li>Llama 3.1 is a gated model, so register on Hugging Face and get an access token first.</li><li>An FSx claim holds the tokenized data and the checkpoints. Build the images on an x86-64 machine with Docker, such as the Code Editor.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.2</span><span class="m-title">Pre-training with NeuronX Distributed</span><span class="m-sum">NeuronX Distributed gives Neuron devices XLA-friendly versions of common distributed training methods.</span></summary>
+        <ul><li>The lab pre-trains Llama 3.1 8B or Llama 3 8B with tensor parallelism, sequence parallelism, selective checkpointing and ZeRO-1.</li><li>It pulls the <code>pytorch-training-neuronx</code> deep learning container, builds the <code>llama3_trn</code> image from the awsome-distributed-training repo, and pushes it to ECR.</li><li>A script writes two job files, one to tokenize and one to train. Put your Hugging Face token in it first.</li><li>The tokenize job downloads the wikicorpus dataset, tokenizes it and stores it on FSx. The train job uses one <code>trn1.32xlarge</code> by default, and you can use more.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.3</span><span class="m-title">Setting up the fine-tuning cluster</span><span class="m-sum">The LoRA lab starts from the Code Editor and a CloudFormation stack with <code>ml.trn1.32xlarge</code> nodes.</span></summary>
+        <ul><li>Pick the right Availability Zone and accelerator type when you create the stack.</li><li>A script turns the stack outputs into environment variables. Check them, and check the cluster connection.</li><li>Install the FSx CSI driver, then make a 1200Gi <code>fsx-claim</code> in the <code>kubeflow</code> namespace, which provisions a new file system.</li><li>The claim can stay Pending for about 10 minutes. Wait for it to be <code>Bound</code> before you start pods that use it.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.4</span><span class="m-title">Fine-tuning with Optimum Neuron</span><span class="m-sum">Optimum Neuron links Hugging Face Transformers to Trainium and Inferentia.</span></summary>
+        <ul><li>The lab fine-tunes Llama 3.1 8B with LoRA, plus tensor parallelism, sequence parallelism and selective checkpointing.</li><li>It pulls the <code>huggingface-pytorch-training-neuronx</code> container and builds its image from a branch of the awsome-distributed-training repo.</li><li>After tokenizing, a compile job runs <code>neuron_parallel_compile</code>. It takes the graphs from a trial run of about 10 steps and compiles them ahead of time, which Trainium needs.</li><li>Training uses all 32 NeuronCores of a <code>ml.trn1.32xlarge</code>, with tensor parallel degree 8 and data parallel degree 4, BF16, and 3 gradient accumulation steps.</li><li>The LoRA settings are rank 16, alpha 16 and dropout 0.05, on <code>q_proj</code> and <code>v_proj</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.5</span><span class="m-title">Consolidating and merging</span><span class="m-sum">Two last jobs turn the split checkpoints into one model you can use.</span></summary>
+        <ul><li>The consolidation job joins the checkpoints that training spread over the devices. It works in memory-saving chunks and writes sharded safetensors with an index file.</li><li>The merge job loads the base model and the LoRA config, renames the LoRA weights to match the base model, merges them, and saves a sharded final model.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">4.6</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/03-trainium-nxd">Workshop: SageMaker HyperPod EKS, 3. Llama 3 model training using Trainium ( trn1/trn1n)</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/03-trainium-nxd/01-setup">Workshop: SageMaker HyperPod EKS, a. Setup</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/03-trainium-nxd/02-train">Workshop: SageMaker HyperPod EKS, b. Training</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/05-trainium-on">Workshop: SageMaker HyperPod EKS, 3. PEFT fine tuning of Llama 3 on SageMaker HyperPod ( trn1/trn1n)</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/05-trainium-on/01-cluster">Workshop: SageMaker HyperPod EKS, 1. Set up the SageMaker HyperPod</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/05-trainium-on/02-setup">Workshop: SageMaker HyperPod EKS, b. Build the Docker Image</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/05-trainium-on/03-train">Workshop: SageMaker HyperPod EKS, c. Training</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="elastic" data-stop data-c="#FFE873" data-icon="nodes" data-title="Elastic training" data-say="An elastic job grows when the cluster has room and shrinks when a more important job needs the nodes." data-say2="It does that by saving a checkpoint and starting again at the new size." style="--c:#FFE873">
+    <div class="blog-head">
+      <h2>Elastic training</h2>
+      <p>How elastic jobs change size, what the training code and job spec need, and how scale-up, preemption and faults play out. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-elastic-training.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">5.1</span><span class="m-title">What it is</span><span class="m-sum">A job that scales with free compute and with job priority, by changing the number of data-parallel replicas.</span></summary>
+        <ul><li>It can start with the least compute the model needs, then grow or shrink. Each change saves a checkpoint and resumes at the new world size.</li><li>When the cluster is busy, it can give nodes back to higher-priority jobs. When nodes free up off-peak, it grows again.</li><li>It is built on the HyperPod training operator, with EKS, task governance for queueing and priority, and PyTorch Distributed Checkpoint (DCP).</li><li>It supports PyTorch with DDP or FSDP, and DCP.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.2</span><span class="m-title">What you need</span><span class="m-sum">An EKS-orchestrated cluster and training operator 1.2 or later. Kueue through task governance is recommended.</span></summary>
+        <ul><li>Kueue brings queueing, priority, gang scheduling, resource tracking and graceful preemption, which matter when many teams share a cluster.</li><li>Gang scheduling starts all the pods of a job together, so no pods sit idle while others wait.</li><li>Gentle preemption lets a low-priority elastic job shrink instead of being evicted.</li><li>Set up priority classes, cluster queues for sharing across teams, and local queues per namespace. Fair-share and custom preemption rules are there for more advanced setups.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.3</span><span class="m-title">Namespaces and limits</span><span class="m-sum">Give each team or project its own namespace, and map IAM users or roles to it.</span></summary>
+        <ul><li>Use IRSA when workloads need AWS permissions, and Role and RoleBinding rather than cluster-wide rights.</li><li>Cap each namespace with ResourceQuotas, and set default and maximum CPU and memory per pod with LimitRanges.</li><li>Add PodDisruptionBudgets as needed, and queue limits through task governance or Kueue so users cannot over-submit.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.4</span><span class="m-title">Watch out with Karpenter</span><span class="m-sum">The elastic operator is greedy. It keeps asking for more until it hits the job's maximum.</span></summary>
+        <ul><li>With Karpenter or a similar provisioner, those requests add nodes, so the cluster and the job can both grow right after you submit.</li><li>Set a ResourceQuota in the namespaces that run elastic jobs to keep that growth bounded.</li><li>The docs' example quota for 8 <code>ml.p5.48xlarge</code> is 64 GPUs, 256 EFA interfaces, 1536 CPUs and 5120Gi of memory.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.5</span><span class="m-title">Changing the container and the code</span><span class="m-sum">Install the HyperPod elastic agent and launch with <code>hyperpodrun</code> instead of <code>torchrun</code>.</span></summary>
+        <ul><li>HyperPod recipes already come set up for elastic training. Your own scripts need small changes to the training loop.</li><li>On every elastic event, when nodes are added or taken away, the job gets a signal. It saves a checkpoint, stops cleanly, and restarts from that checkpoint at the new size.</li><li>Call <code>elastic_event_detected()</code> in each step. If it is true, save a checkpoint and return.</li><li>Use DCP for the model and optimizer, because it can load a checkpoint at a different world size. Other formats may need your own logic for that.</li><li>For a single epoch, a stateful data loader such as <code>StatefulDataLoader</code> keeps its place, so no sample is seen twice after a resize.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.6</span><span class="m-title">The elastic policy</span><span class="m-sum">An <code>elasticPolicy</code> block on the <code>HyperPodPyTorchJob</code>, applied with <code>kubectl</code>.</span></summary>
+        <ul><li><code>minReplicas</code> and <code>maxReplicas</code> set the range. Grow in fixed steps with <code>replicaIncrementStep</code>, or list the allowed sizes with <code>replicaDiscreteValues</code>.</li><li><code>gracefulShutdownTimeoutInSeconds</code> is how long the job has to save and exit before it is forced to stop.</li><li><code>scalingTimeoutInSeconds</code> is a wait before a scale-up, so the job does not flip up and down too often.</li><li><code>faultyScaleDownTimeoutInSeconds</code> is how long to wait for recovery after a fault before shrinking.</li><li>In the replica spec, <code>replicas</code> is the starting count and its <code>maxReplicas</code> should match the policy's.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.7</span><span class="m-title">Elastic recipes</span><span class="m-sum">The HyperPod recipes include 46 elastic recipes, for what the page calls SFO and DPO jobs.</span></summary>
+        <ul><li>Turn one on with a single override, <code>++recipes.elastic_policy.is_elastic=true</code>, on the usual launcher script.</li><li><code>elastic_policy</code> holds <code>is_elastic</code>, <code>min_nodes</code>, <code>max_nodes</code>, <code>replica_increment_step</code>, <code>use_graceful_shutdown</code> (on by default) and two timeouts.</li><li><code>scale_config</code> overrides parts of the base recipe at each size. You cannot use it together with <code>replica_increment_step</code>.</li><li>Uneven batches let a global batch that does not split evenly across the ranks still work: some ranks take a smaller local batch, the rest a larger one. The page's example uses this at 3 nodes.</li><li>Recipes can log to MLflow. Each restart makes a new training folder by default, so set <code>override_training_dir=true</code> to resume from the last checkpoint.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.8</span><span class="m-title">Growing when nodes free up</span><span class="m-sum">You can test it by deleting a high-priority job while an elastic job runs.</span></summary>
+        <ul><li>The operator makes an extra Kueue Workload for the new size, and Kueue admits it when resources, priority and queue rules allow.</li><li>The operator starts the extra pods. When they are ready, it signals the training script.</li><li>The script saves a checkpoint and exits. The operator waits for every process, then restarts at the new size from that checkpoint.</li><li>Without Kueue, the operator creates the pods at once, and they stay Pending until there is room.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.9</span><span class="m-title">Shrinking for a higher-priority job</span><span class="m-sum">Kueue preempts one of the elastic job's Workloads. There is one per world-size step.</span></summary>
+        <ul><li>The high-priority job's Workload cannot be admitted, so Kueue picks an elastic Workload to preempt.</li><li>The operator signals the script, which saves a checkpoint. Then the operator deletes those pods and that Workload.</li><li>With the resources free, Kueue admits the high-priority job.</li><li>Preemption can pause the whole job. To avoid that, use two replica specs: a base one with a high priority class holding the minimum replicas, and an elastic one with a low priority class. Only the elastic part is then taken back.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.10</span><span class="m-title">Faults and limits</span><span class="m-sum">After a crash, eviction or bad hardware, the operator recreates the pods and resumes from the latest checkpoint.</span></summary>
+        <ul><li>It first waits up to <code>faultyScaleDownTimeoutInSeconds</code> to recover the lost replicas on spare capacity.</li><li>If that fails, it shrinks the job, if the policy allows, and grows it back when resources return.</li><li>Elastic training does not yet work with checkpointless training, managed tiered checkpointing or Spot instances.</li><li>AWS collects aggregated, anonymized operational metrics about the job and its scaling, with no human review of the workload.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">5.11</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-elastic-training.html">Elastic training</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="checkpointless" data-stop data-c="#A6DCF7" data-icon="wrench" data-title="Checkpointless training" data-say="Checkpointless training keeps spare copies of the model in memory, so a fault does not send you back to the last checkpoint." data-say2="It also cuts the time spent setting up communication and data again after a restart." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>Checkpointless training</h2>
+      <p>How checkpointless training recovers faster, the three parts that make it work, its APIs, its limits and its releases. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">6.1</span><span class="m-title">What it is</span><span class="m-sum">Faster recovery from infrastructure faults, for models that NVIDIA NeMo supports.</span></summary>
+        <ul><li>You need an EKS-orchestrated cluster and the training operator at v1.2.0 or later.</li><li>It is built on the NeMo framework. If you know NeMo, its recipes feel the same, and small changes turn the features on.</li><li>Four ready recipes come with it, all on <code>p5.48xlarge</code> with H100 GPUs: GPT OSS 120b full fine-tuning on 16 nodes and LoRA on 2, and Llama 3 70b pre-training on 16 nodes and LoRA on 2.</li><li>You add your data paths to a recipe and run its launch script. Custom models have their own tutorial.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.2</span><span class="m-title">Three tracks</span><span class="m-sum">A base container carries the three optimizations, and the checkpointless package builds on it.</span></summary>
+        <ul><li>Communication setup: NCCL and Gloo start without a central bottleneck, because each rank's peer and ring details are spread out.</li><li>Data loading: the first batch after a restart is ready sooner.</li><li>Restart overhead: processes recover on healthy nodes, so a lost node is replaced without reloading a checkpoint.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.3</span><span class="m-title">Rootless, storeless start-up</span><span class="m-sum">Normal NCCL and Gloo start-up makes every process connect to a central TCPStore and go through a root process.</span></summary>
+        <ul><li>That costs time on every start and every restart, repeats the whole sequence each time, and makes the root process a single point of failure.</li><li>Checkpointless training changes NCCL, Gloo and PyTorch so start-up needs no root and no TCPStore, and stays backwards compatible.</li><li>The process group backends pick the fast path from your settings, and also support in-process recovery.</li><li>Turn it on with <code>HPCT_USE_ROOTLESS=1</code> and a local port range of 20000 to 65535.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.4</span><span class="m-title">The memory-mapped data loader</span><span class="m-sum">While a normal data loader starts up after a restart, the cluster sits idle.</span></summary>
+        <ul><li>The MMAP data loader caches prefetched batches in memory that outlives the process, so training resumes from the cache while the loader restarts in the background.</li><li>Each rank that needs data keeps recently used batches and prefetched ones.</li><li>Memory-mapped I/O keeps one shared copy in host memory, for example one copy instead of eight on a p5 with 8 GPUs.</li><li>Wrap your data module in <code>MMAPDataModule</code> with a <code>CacheResumeMMAPConfig</code>. By default only tensor-parallel rank 0 on each node reads the source, and the others read the cache.</li><li>The defaults are a cache in <code>/dev/shm/pdl_cache</code>, 10 batches prefetched for training and for validation, 2 used batches kept, and batch encryption off. Give the cache fast storage with enough space.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.5</span><span class="m-title">Model redundancy</span><span class="m-sum">The model and optimizer states are copied in full across groups of nodes, and kept in step.</span></summary>
+        <ul><li>When a fault hits, the healthy copies finish their optimizer step and send the new state to the copies that are recovering.</li><li>Processes stay alive with their state in GPU memory, so training resumes from the previous step, not the last saved checkpoint, and no progress is lost.</li><li>NeMo sets the number of copies with <code>num_distributed_optimizer_instances</code>, which must be at least 2.</li><li>Each extra copy costs about one DCP checkpoint's worth of device memory, for the high-precision weights, gradients and optimizer states. Low-precision weights and activations are not affected.</li><li>The total traffic stays about the same, but the collectives run in smaller groups, so latency should improve.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.6</span><span class="m-title">Three kinds of restart</span><span class="m-sum">It tries the cheapest recovery first.</span></summary>
+        <ul><li>In-process recovery: for code errors and exceptions, it reruns the re-executable code block (RCB) in the same process, and healthy processes keep going.</li><li>Process-level restart: for a corrupted CUDA context or a killed process, the training operator restarts the processes without restarting the pods.</li><li>Job-level restart: for a node or GPU that has failed for good, the node is replaced and the whole job restarts. This is only for catastrophic cases, such as several nodes failing at once.</li><li>A fault in the forward or backward pass rolls back to the start of the step. A fault in the optimizer step lets healthy copies finish under a lock, so a finished update is never thrown away.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.7</span><span class="m-title">The recovery flow</span><span class="m-sum">After a fault, it checks whether a checkpointless resume can work.</span></summary>
+        <ul><li>If it can, it tries one. If that fails, or it cannot, it falls back to loading a checkpoint from storage.</li><li>The checks include the same global step on the healthy ranks, enough healthy copies, and, if turned on, checksums of the model state.</li><li>Then it aborts the process groups and backends, frees resources, and starts a new training loop.</li><li>A fault controller receives the fault notices, lets you mark the RCB in code, and stops, cleans up and reruns it. The API looks like NVIDIA's NVRx.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.8</span><span class="m-title">The main building blocks</span><span class="m-sum">The page's core code wraps the training function and swaps in checkpointless pieces.</span></summary>
+        <ul><li><code>wait_rank</code> blocks until the training operator sends this process its rank details.</li><li><code>HPWrapper</code> marks the RCB. <code>CudaHealthCheck</code> syncs with the GPU, 30 seconds by default, to make sure the CUDA context is sound.</li><li><code>HPAgentK8sAPIFactory</code> lets a rank ask about the other pods, and gives a barrier so every rank finishes abort and restart first.</li><li><code>CheckpointManager</code> keeps checkpoints in memory and sends them peer to peer. It also restores the random number states for a repeatable run, and can offload to CPU memory. <code>PEFTCheckpointManager</code> keeps the base weights once and saves only the adapters.</li><li><code>CheckpointlessAbortManager</code> aborts TransformerEngine, checkpointing, torch distributed and the data loaders in a background thread. <code>CheckpointlessFinalizeCleanup</code> cleans up the rest in the main thread.</li><li><code>CheckpointlessMegatronStrategy</code>, <code>CheckpointlessCallback</code> and <code>CheckpointlessCompatibleConnector</code> fit it into NeMo and Lightning. The connector tries checkpointless recovery first and then falls back to the normal resume.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.9</span><span class="m-title">Limits and monitoring</span><span class="m-sum">It does not work with managed tiered checkpointing or with elastic training.</span></summary>
+        <ul><li>The GPT OSS 120B and Llama recipes were checked on ml.p5 instances. Other types may need changes to the recipes.</li><li>AWS collects aggregated, anonymized operational metrics, with no human review of the workload.</li><li>The recipes write TensorBoard logs to <code>log_dir</code>. Download the experiment folder and open it with TensorBoard on your machine.</li><li>Set <code>ENABLE_VIZTRACER=1</code> to get a VizTracer profile in <code>log_dir</code>, and open it with <code>vizviewer</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.10</span><span class="m-title">Release notes</span><span class="m-sum">The log lists each release of the checkpointless package and its container, newest first.</span></summary>
+        <ul><li>v1.0.0, December 3, 2025, brought the start-up changes, the MMAP data loader and checkpointless recovery, built on NeMo and PyTorch Lightning.</li><li>v1.0.1, April 10, 2026, fixed the CUDA device that the fault handling thread binds to, using <code>LOCAL_RANK</code>.</li><li>The container has PyTorch 2.6.0 and CUDA 12.9, with NCCL, EFA, AWS-OFI-NCCL, Libfabric, Megatron and NeMo. The log lists its image URI per Region.</li><li>Images are in 13 Regions, but not in the opt-in Regions ap-southeast-3, ap-southeast-4 and eu-south-2.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">6.11</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless.html">Checkpointless training</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-features.html">Training features</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-features-communication.html">Collective communication initialization improvements</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-features-mmap.html">Memory Mapped DataLoader</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-in-process-recovery.html">In-process recovery and checkpointless training</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-considerations.html">Special considerations</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-appendix.html">Appendix</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-release-notes.html">Release notes</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="checkpointless-tutorials" data-stop data-c="#BDEBA3" data-icon="blueprint" data-title="Checkpointless training tutorials" data-say="Four tutorials run the ready checkpointless recipes, and a fifth shows how to add the features to your own model." data-say2="Each recipe can start from the recipes launcher or from a ready job file and kubectl." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>Checkpointless training tutorials</h2>
+      <p>Running the GPT OSS 120b and Llama 3 70b checkpointless recipes, and adopting the features step by step for a custom model. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-recipes.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">7.1</span><span class="m-title">The tutorials</span><span class="m-sum">Checkpointless recipes are ready job configurations with the features already turned on.</span></summary>
+        <ul><li>GPT OSS 120b full fine-tuning, GPT OSS 120b PEFT-LoRA, Llama 3 70b pre-training, and Llama 3 70b PEFT-LoRA.</li><li>A fifth tutorial covers pre-training or fine-tuning a custom model.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.2</span><span class="m-title">What every recipe needs</span><span class="m-sum">EKS support on the cluster and the training operator at v1.2 or later.</span></summary>
+        <ul><li>Shared storage that the nodes can reach, such as FSx or NFS.</li><li>Data as JSON, compressed JSON (JSONGZ) or Arrow.</li><li>A supported recipe for Llama 70B or GPT-OSS 120B, and the Hugging Face weights converted to NeMo's format.</li><li>A Python virtual environment, 3.10 or later and below 3.14, with <code>kubectl</code>, <code>eksctl</code> and Helm, connected to the cluster with <code>aws eks update-kubeconfig</code>.</li><li>Then clone either the HyperPod recipes repo or the checkpointless training repo, depending on how you will launch.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.3</span><span class="m-title">Launching with the recipes launcher</span><span class="m-sum">Edit the recipe's launch script, then run it with <code>bash</code>.</span></summary>
+        <ul><li>Set the container to the latest checkpointless image from the release notes, and fill in the train, validation, experiment and log folders.</li><li>The scripts mount the <code>fsx-claim</code> claim at <code>/data</code>, use host networking, and set a test fault option in the callbacks.</li><li>The fine-tuning and LoRA scripts also point the restore path at your converted weights. The Llama pre-training script sets a global batch of 16 and a micro batch of 4 instead.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.4</span><span class="m-title">Launching with kubectl</span><span class="m-sum">Edit the ready job file in the checkpointless repo's examples, then <code>kubectl apply</code> it.</span></summary>
+        <ul><li>Set its image, the restore path to the converted weights, and the dataset path on shared storage.</li><li>Each recipe has its own <code>p5</code> job file, for example the full fine-tune and PEFT files for GPT OSS, and the pre-train and PEFT files for Llama 3.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.5</span><span class="m-title">Checking the job</span><span class="m-sum">The same steps for every tutorial.</span></summary>
+        <ul><li><code>kubectl get pods</code> shows the worker pods.</li><li>If a pod is Pending or ContainerCreating, <code>kubectl describe pod</code> tells you why.</li><li>Once it is Running, read it with <code>kubectl logs</code>. The status turns to Completed at the end.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.6</span><span class="m-title">Your own model</span><span class="m-sum">Adopt the features one at a time, shown with Llama 3 70b pre-training.</span></summary>
+        <ul><li>The setup is the same, without Helm and with only the checkpointless repo.</li><li>Fast communicator creation needs no code change. Set <code>HPCT_USE_ROOTLESS=1</code> and the port range, and launch with <code>hyperpodrun --inprocess-restart</code>.</li><li>The MMAP data loader needs a small change: wrap your data module in <code>MMAPDataModule</code>.</li><li>In-process and checkpointless recovery need more: wrap <code>main</code> with <code>HPWrapper</code>, switch to <code>CheckpointlessMegatronStrategy</code>, and update the training config. The checkpointless repo has the full example files.</li><li>Then launch your job file with <code>kubectl apply</code>.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">7.7</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-recipes.html">Training tutorials</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-recipes-finetune.html">Full Finetuning GPT OSS 120b</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-recipes-peft.html">PEFT-LoRA GPT OSS 120b</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-recipes-pretraining-llama3.html">Pretraining Llama 3 70b</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-recipes-peft-llama.html">PEFT-LoRA Llama 3 70b</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-recipes-custom.html">Pretraining or finetuning custom models</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="tiered-checkpointing" data-stop data-c="#FFB3CF" data-icon="db" data-title="Managed tiered checkpointing" data-say="Managed tiered checkpointing saves checkpoints to the cluster's CPU memory first, and to S3 now and then." data-say2="Memory is fast to save to and load from, and copies on nearby nodes survive a node failure." style="--c:#FFB3CF">
+    <div class="blog-head">
+      <h2>Managed tiered checkpointing</h2>
+      <p>How tiered checkpoints work, the four setup steps, how to turn it off, and the security points to know. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/managed-tier-checkpointing.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">8.1</span><span class="m-title">How it works</span><span class="m-sum">CPU memory is the first tier, and persistent storage such as S3 is the second.</span></summary>
+        <ul><li>You can checkpoint to memory more often, and the system copies checkpoints to durable storage on the schedule you set.</li><li>Each checkpoint is copied to neighbouring nodes, so it survives one or more node failures.</li><li>A memory management daemon offers disaggregated memory as a service. A HyperPod Python library saves, loads and manages checkpoints across the tiers.</li><li>It uses memory the cluster was not using, recovers faster, loses less progress, and needs only small changes to PyTorch training code. This guide covers EKS clusters.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.2</span><span class="m-title">Before you start</span><span class="m-sum">An EKS-orchestrated cluster with enough spare CPU memory for checkpoints.</span></summary>
+        <ul><li>PyTorch training and DCP jobs are both supported.</li><li>The training pod needs CloudWatch and S3 write permissions, to read and write checkpoints and push metrics. You can grant them through the EKS OIDC setup.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.3</span><span class="m-title">Turning it on</span><span class="m-sum">It is opt-in. Set <code>TieredStorageConfig</code> when you create or update the cluster.</span></summary>
+        <ul><li>With <code>create-cluster</code>, pass <code>--tiered-storage-config</code> with <code>Mode</code> set to <code>Enable</code>. HyperPod then installs the memory management system for you.</li><li><code>InstanceMemoryAllocationPercentage</code> sets how much of the memory goes to checkpoints, from 20 to 100 percent.</li><li>Add the <code>amzn-sagemaker-checkpointing</code> library and its dependencies, such as <code>s3torchconnector</code>, to your training image.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.4</span><span class="m-title">Saving and loading</span><span class="m-sum">Save asynchronously with PyTorch DCP, through the library's tiered storage writer and reader.</span></summary>
+        <ul><li>The config takes a namespace, a unique ID for the job made of letters, numbers, hyphens and underscores, the world size, and an S3 base path.</li><li>The S3 path is needed by the reader to fall back to S3, and by the writer when a step should also go to S3.</li><li>The example saves to memory every 10 steps and to S3 every 50, and checks the previous save before it starts the next one, so training carries on while saving.</li><li>Loading gets the latest checkpoint, or a given step. Wrap it in error handling.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.5</span><span class="m-title">Logs and turning it off</span><span class="m-sum">The logs show whether checkpointing works.</span></summary>
+        <ul><li>Pass your own logger to the library to collect its logs with your training logs.</li><li>For better support, mount the library's log folder, <code>/var/log/sagemaker_checkpointing</code>, from the pod to the host.</li><li>To turn it off, run <code>update-cluster</code> with <code>Mode</code> set to <code>Disable</code>. That removes the memory management daemon, which is a normal Kubernetes DaemonSet.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.6</span><span class="m-title">Security</span><span class="m-sum">Loading from S3 uses Python's pickle, so the checkpoint bucket joins your cluster's trust boundary.</span></summary>
+        <ul><li>Pickle can run any code while it loads. Someone who can write to the bucket could plant data that runs when a checkpoint loads.</li><li>Let only the cluster's users and roles reach the bucket, set bucket policies, log access to check the patterns, and pick bucket names with care to avoid bucket hijacking.</li><li>Each node opens TCP port 9200 and UDP ports 9209, 9210, 9219, 9220, 9229, 9230, 9239 and 9240 for the service.</li><li>SageMaker's network setup restricts those ports by default. Keep it that way, and follow AWS VPC, security group and ACL best practice.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">8.7</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/managed-tier-checkpointing.html">Managed tiered checkpointing</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/managed-tier-checkpointing-setup.html">Set up</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/managed-tier-checkpointing-remove.html">Remove</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/managed-tier-security-considerations.html">Security considerations</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="gpu-partitioning" data-stop data-c="#FFC777" data-icon="nodes" data-title="GPU partitioning" data-say="NVIDIA MIG splits one GPU into as many as seven isolated parts, so small tasks can share it." data-say2="You pick a MIG profile per instance group, and tasks ask for the part they need." style="--c:#FFC777">
+    <div class="blog-head">
+      <h2>GPU partitioning</h2>
+      <p>Which GPUs and profiles MIG supports, how to set it up and change it, how nodes report it, and how tasks and models use it. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-gpu-partitioning.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">9.1</span><span class="m-title">What it is</span><span class="m-sum">Cluster admins can split GPUs with NVIDIA Multi-Instance GPU (MIG), up to seven parts per GPU.</span></summary>
+        <ul><li>Several small tasks then run at once on one GPU, instead of one task leaving most of it idle.</li><li>Each part has its own memory, cache and compute, so tasks stay isolated and predictable.</li><li>You can set it up yourself with <code>kubectl</code>, or let HyperPod apply it through custom labels.</li><li>MIG does not work with flexible instance groups that use <code>InstanceRequirements</code>. Use a group with a single <code>InstanceType</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.2</span><span class="m-title">Supported types and profiles</span><span class="m-sum">A100, H100, H200 and B200 instances, each with 8 GPUs.</span></summary>
+        <ul><li>A100: <code>ml.p4d.24xlarge</code> and <code>ml.p4de.24xlarge</code>. H100: <code>ml.p5.48xlarge</code>. H200: <code>ml.p5e.48xlarge</code> and <code>ml.p5en.48xlarge</code>, with 141GB per GPU. B200: <code>ml.p6b.48xlarge</code>.</li><li>A profile name gives the compute slices and the memory of each part. On a <code>ml.p4d.24xlarge</code>, <code>1g.5gb</code> makes 7 parts per GPU, 56 in all, and <code>7g.40gb</code> makes one per GPU.</li><li>On a <code>ml.p5.48xlarge</code> the profiles run from <code>1g.10gb</code> (7 per GPU) to <code>7g.80gb</code>. On H200 they run from <code>1g.18gb</code> to <code>7g.141gb</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.3</span><span class="m-title">Creating a cluster with MIG</span><span class="m-sum">The cluster needs supported GPU instances, the NVIDIA GPU Operator and the right IAM permissions.</span></summary>
+        <ul><li>With the CLI or CloudFormation, set the label <code>nvidia.com/mig.config</code>, for example <code>all-1g.5gb</code>, in the instance group's <code>KubernetesConfig</code>. The examples use continuous node provisioning.</li><li>In the console, pick EKS and Custom setup, check that the GPU Operator is on (it is by default), and turn on Use GPU partition in the group's advanced settings.</li><li>For an existing cluster, install the GPU operator from the HyperPod Helm chart with your Region's values file, wait 2 to 3 minutes, then turn off the old NVIDIA device plugin.</li><li>You should then see one <code>gpu-operator</code> pod, a device plugin pod per GPU node, and a MIG manager pod per MIG-capable node.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.4</span><span class="m-title">Changing the profile</span><span class="m-sum">Drain the group's nodes first. MIG partitioning fails on a node that is still running jobs.</span></summary>
+        <ul><li>List the nodes by their <code>instance-group-name</code> label, then cordon and drain each one, ignoring DaemonSets, with a 300-second grace period.</li><li>System pods stay, in namespaces such as <code>kube-system</code>, <code>kubeflow</code>, <code>aws-hyperpod</code>, <code>gpu-operator</code> and <code>kueue-system</code>.</li><li>Check no workload pods are left and the nodes show <code>SchedulingDisabled</code>.</li><li>Then set the new label with <code>update-cluster</code>, or edit the group in the console and pick another MIG configuration.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.5</span><span class="m-title">Checking it and node states</span><span class="m-sum">HyperPod runs deep health checks before it partitions, and the health-monitoring agent keeps watching.</span></summary>
+        <ul><li>A node's MIG state goes Pending, Configuring, then Success or Failed. Read it from the <code>nvidia.com/mig.config.state</code> label.</li><li>Check the node's MIG labels and its Allocatable resources, and its Conditions for errors.</li><li>For debugging, look at the GPU operator pods, run <code>nvidia-smi mig -lgi</code> in the driver pod, read the device plugin logs, and watch the node's events.</li><li>Custom labels and taints can sit beside the MIG label, for example a task-type label and a <code>NoSchedule</code> taint for MIG nodes.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.6</span><span class="m-title">Using the parts</span><span class="m-sum">A task asks for a part as a resource, such as <code>nvidia.com/mig-1g.5gb: 1</code>.</span></summary>
+        <ul><li>A plain Kubernetes Job asks for it in its requests and limits.</li><li>HyperPod Inference can deploy models onto MIG parts from Studio Classic, <code>kubectl</code> or the HyperPod CLI.</li><li>A <code>JumpStartModel</code> sets <code>spec.server.acceleratorPartitionType</code>. HyperPod checks the model fits the profile, unless you set <code>acceleratorPartitionValidation</code> to false.</li><li>An <code>InferenceEndpointConfig</code> from S3 or FSx for Lustre puts the MIG resource in the worker's requests and limits.</li><li>In the CLI, <code>hyp create hyp-jumpstart-endpoint</code> takes <code>--accelerator-partition-type</code> and <code>--accelerator-partition-validation</code> (on by default). A custom endpoint uses <code>--resources-requests</code> and <code>--resources-limits</code>.</li><li>In Studio Classic you pick the GPU partition type when you deploy a JumpStart model, and the endpoint shows usage, memory, latency and throughput per part.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">9.7</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-gpu-partitioning.html">GPU partitioning</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-gpu-partitioning-setup.html">Setting up GPU partitions</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-gpu-partitioning-labels.html">Node lifecycle</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-gpu-partitioning-task-submission.html">Task submission</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="skypilot" data-stop data-c="#FFE873" data-icon="cloud" data-title="SkyPilot" data-say="SkyPilot is an open-source layer that finds GPUs, starts the job and looks after it." data-say2="The workshop points it at the HyperPod EKS cluster through Kubernetes." style="--c:#FFE873">
+    <div class="blog-head">
+      <h2>SkyPilot</h2>
+      <p>The SageMaker HyperPod EKS workshop's SkyPilot labs: setup, an interactive GPU box, distributed training, and NCCL tests over EFA. <a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/12-skypilot">Open the workshop page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">10.1</span><span class="m-title">What SkyPilot is</span><span class="m-sum">An open-source framework that hides the infrastructure from ML engineers.</span></summary>
+        <ul><li>You bring any AI framework and say what resources the job needs.</li><li>SkyPilot finds free GPUs, provisions them, runs the job and manages it through its life, including distributed training across nodes.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.2</span><span class="m-title">Setting it up</span><span class="m-sum">Install the nightly build with Kubernetes support, and point <code>kubectl</code> at the EKS cluster.</span></summary>
+        <ul><li><code>sky check k8s</code> confirms SkyPilot can reach the cluster.</li><li>The first time, it may ask you to label the nodes' GPUs. A small labeler script does that, so SkyPilot knows what each node has.</li><li><code>sky show-gpus --cloud k8s</code> lists the GPU types and counts in the cluster.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.3</span><span class="m-title">An interactive box</span><span class="m-sum"><code>sky launch -c dev --gpus H100</code> makes a development environment with one H100 GPU.</span></summary>
+        <ul><li>SkyPilot creates the pod, gives it the resources and sets it up.</li><li><code>ssh dev</code> then opens a shell there for code, packages and experiments.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.4</span><span class="m-title">Distributed training and EFA</span><span class="m-sum">A task file names the accelerators, the node count, a setup step and a run step.</span></summary>
+        <ul><li>The example trains minGPT with DDP on one <code>p5.48xlarge</code> with 8 H100 GPUs. SkyPilot passes the node IPs, node rank and GPU count to <code>torchrun</code>.</li><li><code>sky launch -c train</code> starts it and <code>sky logs train</code> follows it.</li><li>EFA is a network interface that bypasses the operating system, so MPI and NCCL jobs can scale to thousands of CPUs or GPUs.</li><li>The second example runs the NCCL all-reduce test across 2 <code>p5.48xlarge</code> nodes from a public NCCL tests image, asking for 8 GPUs and 32 EFA devices per pod.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">10.5</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/12-skypilot">Workshop: SageMaker HyperPod EKS, 12. SkyPilot</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/12-skypilot/03-running-jobs">Workshop: SageMaker HyperPod EKS, c. Distributed Training with SkyPilot</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/12-skypilot/01-skypilot-setup">Workshop: SageMaker HyperPod EKS, a. SkyPilot Setup</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/12-skypilot/02-skypilot-interactive">Workshop: SageMaker HyperPod EKS, b. Interactive Jobs</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="nccl-efa" data-stop data-c="#A6DCF7" data-icon="net" data-title="NCCL tests and EFA" data-say="Before you train, run the NCCL tests to check the network between GPU nodes." data-say2="Then make sure your own container and manifest actually use EFA." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>NCCL tests and EFA</h2>
+      <p>Two tips from the SageMaker HyperPod EKS workshop: testing the GPU network with NCCL, and setting up EFA in your own training container. <a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/13-tips/04-nccl-tests">Open the workshop page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">11.1</span><span class="m-title">Why run NCCL tests</span><span class="m-sum">NVIDIA's NCCL tests measure the network between GPU instances, so you can check the cluster before training.</span></summary>
+        <ul><li>Bandwidth depends on the type: 400 Gbps on <code>p4d.24xlarge</code> and 3200 Gbps on <code>p5.48xlarge</code>.</li><li>You only see those numbers once the buffer size is big enough to fill the network.</li><li>Install the drivers and plugins from the cluster setup first.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">11.2</span><span class="m-title">The test image</span><span class="m-sum">Build the NCCL tests image from the awsome-distributed-training repo and push it to ECR.</span></summary>
+        <ul><li>Build arguments set the GDRCopy, EFA installer, AWS-OFI-NCCL, NCCL and NCCL tests versions.</li><li>The build takes about 5 to 8 minutes.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">11.3</span><span class="m-title">Running the test</span><span class="m-sum">The test is an MPIJob, set up for <code>p5.48xlarge</code> by default, so only the image URI must change.</span></summary>
+        <ul><li>On other types, set the slots per worker and the GPUs to the GPUs per node, the EFA count to the adapters per node, the replicas to at most your node count, and <code>-np</code> to nodes times GPUs.</li><li>It runs <code>all_reduce_perf</code>. Edit the manifest's command to run another test.</li><li>Apply it, wait for the launcher and worker pods to run, and follow the launcher's log for bus bandwidth per message size.</li><li>A 2-node test on g5.8xlarge takes about 3 to 5 minutes. Delete the MPIJob before you run another.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">11.4</span><span class="m-title">EFA in your own container</span><span class="m-sum">Three steps: only the NCCL variables you need, the right packages in the image, and EFA devices in the manifest.</span></summary>
+        <ul><li>The image needs the EFA installer, the AWS-OFI-NCCL plugin and NCCL, unless they are already there. The repo has example Dockerfiles you can extend.</li><li>AWS-OFI-NCCL lets NCCL use libfabric as its network provider. Its repo has the current recommended variables.</li><li>Put the NCCL variables in the Kubernetes manifest, not the Dockerfile, so you do not have to rebuild the image to change them.</li><li>Ask for <code>vpc.amazonaws.com/efa</code> in the pod's resources, or the pod gets no EFA devices. The example asks for 32 per <code>ml.p5.48xlarge</code>.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">11.5</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/13-tips/04-nccl-tests">Workshop: SageMaker HyperPod EKS, b. NCCL Tests</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/13-tips/10-bring-your-own-container">Workshop: SageMaker HyperPod EKS, g. Set up EFA for your training jobs</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <footer class="wrap" id="contact" data-stop data-c="#FFB3CF" data-icon="mail" data-title="End of the road" data-say="Thanks for making it this far. If any of this helped you, drop me a line at morteza.kiadi@gmail.com." data-say2="More of my work is on my about-me page.">
+    <div class="foot">
+      <div>
+        <h2>Let's talk</h2>
+        <p>If you're working on agents, LLM infrastructure or Kubernetes, I'd like to hear about it. Email is the best way to reach me: <a href="mailto:morteza.kiadi@gmail.com">morteza.kiadi@gmail.com</a>.</p>
+      </div>
+      <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+        <span class="note-title">More of my work</span>
+        <span class="note-body">AI research notes, Kubernetes deep dives and platform designs.</span>
+        <span class="note-cta">Visit my page</span>
+      </a>
+    </div>
+    <p class="fine">Morteza Kiadi, 2026. A summary in my own words of the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a> and three AWS workshops. The source for this site lives in the <a href="https://github.com/mortezakiadi/HyperPod">HyperPod repo</a>.</p>
+  </footer>
+</main>
+
+<div class="triplog off" aria-live="polite"><span class="face tl-face" aria-hidden="true"><img src="../assets/avatar.png" width="360" height="360" alt=""><img class="blink" src="../assets/avatar-blink.png" width="360" height="360" alt=""></span><span class="tl-num"></span><span class="tl-title"></span><span class="tl-body"></span></div>
+<script src="../assets/road.js"></script>
+
+<script>
+  // Open all and Close all buttons for each branch
+  document.querySelectorAll(".tree-tools").forEach(function (t) {
+    var list = t.nextElementSibling;
+    t.querySelector("[data-open]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = true; }); };
+    t.querySelector("[data-close]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = false; }); };
+  });
+</script>
+</body>
+</html>
