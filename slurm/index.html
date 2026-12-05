@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slurm clusters | SageMaker HyperPod</title>
+<meta name="description" content="Slurm clusters: a plain-words summary of the AWS SageMaker HyperPod documentation and workshops.">
+<meta property="og:title" content="SageMaker HyperPod">
+<meta property="og:description" content="A plain-words summary of the AWS SageMaker HyperPod documentation and three AWS workshops, one page per topic.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+  <nav class="wrap menu" aria-label="Site">
+    <a href="../index.html">All topics</a>
+    <a href="https://mortezakiadi.github.io/aboutme/">About me</a>
+    <a href="https://github.com/mortezakiadi/HyperPod">Source on GitHub</a>
+    <a href="#contact">Contact me</a>
+  </nav>
+  <header class="wrap hero page-hero">
+    <div>
+      <a class="back" href="../index.html">&larr; Back to SageMaker HyperPod</a>
+      <h1>SageMaker HyperPod: Slurm clusters</h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true">
+        <path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/>
+      </svg>
+      <p class="lede">A summary, in my own words, of the Slurm pages of the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a>. None of the three workshops this site summarises covers Slurm, so this page uses the docs only. Each branch groups a few related pages and lists them at its end. Click a line to see the details.</p>
+    </div>
+  </header>
+  <section class="wrap blog" id="slurm" data-stop data-c="#A6DCF7" data-icon="doc" data-title="Slurm on HyperPod" data-say="Slurm on HyperPod gives you a resilient cluster that runs a scheduler you may already know." data-say2="The rest of this page follows the docs from building a cluster to keeping it healthy." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>Slurm on HyperPod</h2>
+      <p>What the Slurm side of HyperPod offers, and where each part is covered below. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">1.1</span><span class="m-title">What it is for</span><span class="m-sum">Resilient clusters for training large models, such as LLMs, diffusion models and foundation models.</span></summary>
+        <ul><li>It takes over the generic work of building and running clusters with thousands of accelerators, such as AWS Trainium and NVIDIA A100 and H100 GPUs.</li><li>When an accelerator fails, HyperPod finds the bad hardware and replaces it while the cluster keeps going.</li><li>Lifecycle configuration lets you shape the software on the nodes, on top of the HyperPod DLAMI that every node runs.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.2</span><span class="m-title">Running and securing the cluster</span><span class="m-sum">Create and manage clusters in the console, with the AWS CLI, or with Boto3.</span></summary>
+        <ul><li>Put the cluster in your own VPC to secure its network and to reach resources there, such as FSx for Lustre.</li><li>Each instance group can get its own IAM role, which limits what its nodes and users can do.</li><li>Once the cluster is up, users log in to the head, login and worker nodes and schedule jobs.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.3</span><span class="m-title">Resiliency and logs</span><span class="m-sum">Health checks on the nodes, and auto-resume for jobs.</span></summary>
+        <ul><li>After a faulty node is swapped for a healthy one, a job can resume from its last saved checkpoint. The page says this applies to clusters with more than 16 nodes.</li><li>Utilization metrics and lifecycle logs go to CloudWatch, and you can tag HyperPod resources.</li><li>Every <code>CreateCluster</code> run gets its own log stream, named <code>&lt;cluster-name&gt;-&lt;timestamp&gt;</code>. It shows host names, the lifecycle scripts that failed, and their <code>stdout</code> and <code>stderr</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.4</span><span class="m-title">SageMaker libraries and UltraServers</span><span class="m-sum">The cluster can use the SageMaker AI collective communication libraries.</span></summary>
+        <ul><li>One of them is the SMDDP library, the SageMaker AI distributed data parallelism library. Its <code>AllGather</code> is tuned for AWS compute and network on the A100 instances.</li><li>On UltraServers, SageMaker AI tries to use all instances of one UltraServer before it moves to the next. Ask for 14 instances with 2 UltraServers in your training plan, and all 14 come from the first.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">1.5</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm.html">Slurm orchestration</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-getting-started" data-stop data-c="#BDEBA3" data-icon="cloud" data-title="Creating a Slurm cluster" data-say="You can build a Slurm cluster in the console, with CloudFormation, or with the AWS CLI." data-say2="The simplest path needs no scripts and no S3 bucket at all." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>Creating a Slurm cluster</h2>
+      <p>The console, CloudFormation and AWS CLI ways to build a first Slurm cluster, and the three ways to set up its nodes. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-getting-started-slurm.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">2.1</span><span class="m-title">Three ways in</span><span class="m-sum">The console, a CloudFormation stack, or AWS CLI commands.</span></summary>
+        <ul><li>The tutorials build a cluster with three groups: <code>my-controller-group</code> on <code>ml.c5.xlarge</code>, <code>my-login-group</code> on <code>ml.m5.4xlarge</code> and <code>worker-group-1</code> on <code>ml.trn1.32xlarge</code>, one instance each.</li><li>At the end you log in to the nodes with Systems Manager (<code>aws ssm</code>).</li><li>The getting-started page also points to the SageMaker HyperPod workshop for examples. This site did not read that workshop.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.2</span><span class="m-title">Console: quick or custom setup</span><span class="m-sum">In the console, go to HyperPod Clusters, Cluster Management, Create HyperPod cluster, then Orchestrated by Slurm.</span></summary>
+        <ul><li>Quick setup uses defaults and makes a new VPC, subnets, security groups, an S3 bucket, an IAM role and FSx for Lustre for you.</li><li>Custom setup lets you reuse your own resources, or make new ones, to meet network, security or storage needs.</li><li>Quick setup always uses the AMI-based configuration and cannot override it per group. For an extension script, your own lifecycle scripts or a per-group override, use Custom setup.</li><li>The cluster name cannot change later. In Custom setup you also choose instance recovery: Automatic, which is recommended, or None.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.3</span><span class="m-title">Console: network and instance groups</span><span class="m-sum">The network settings cannot change once the cluster exists.</span></summary>
+        <ul><li>Pick your VPC, or leave it as None for the default SageMaker AI VPC. Give the VPC's IPv4 CIDR, the Availability Zones for the subnets, and up to five security groups.</li><li>Add instance groups one at a time. Each one has a type (controller, login or compute), a name, capacity (on-demand or a training plan), an instance type, a count and a target zone.</li><li>Pick zones where your accelerated capacity is, and an instance type with enough quota and free IP addresses.</li><li>An optional EBS volume of 1 to 16384 GB per instance mounts at <code>/opt/sagemaker</code>. Compute groups also get a Slurm partition name, which acts as a queue for jobs.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.4</span><span class="m-title">Console: lifecycle, storage and deploy</span><span class="m-sum">Lifecycle configuration is AMI-based by default, or your own scripts.</span></summary>
+        <ul><li>AMI-based configuration sets up the Slurm daemons, Docker, Enroot, Pyxis, accounting with MariaDB, SSH keys, log rotation and home folders. Everything is in the AMI, so it needs no scripts, no S3 bucket and no internet access.</li><li>You can add an extension script from S3 on top of it. HyperPod downloads the whole folder the script sits in. For observability and user management, the page says to use cluster extensions instead.</li><li>Custom lifecycle scripts run from S3 and own all of the setup, including when Slurm starts. You cannot combine them with an extension script on one group.</li><li>Storage is an optional FSx for Lustre file system, new or existing, with throughput, size, LZ4 compression and Lustre version. HyperPod mounts it for you unless you use custom scripts.</li><li>Choose Submit, or download the CloudFormation template parameters and deploy them yourself.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.5</span><span class="m-title">CloudFormation</span><span class="m-sum">Deploy the cluster as a CloudFormation stack with <code>aws cloudformation create-stack</code>. You need the AWS CLI.</span></summary>
+        <ul><li>One way: set things up in the console, choose Download CloudFormation template parameters instead of Submit, and run the stack with that <code>params.json</code>.</li><li>If you choose Submit, you cannot deploy another cluster with that name until you delete the first.</li><li>The other way: take a template from the <code>sagemaker-hyperpod-cluster-setup</code> GitHub repo and run it with your own parameters.</li><li>Watch the stack in the CloudFormation console. When the cluster shows <code>InService</code>, you can log in.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.6</span><span class="m-title">CLI: two separate choices</span><span class="m-sum">How the Slurm topology is defined, and how the nodes are set up.</span></summary>
+        <ul><li>The recommended topology is set in the <code>CreateCluster</code> request: a <code>SlurmConfig</code> on each group, and <code>Orchestrator.Slurm</code> for the cluster. The older <code>provisioning_parameters.json</code> in S3 still works for existing clusters.</li><li>A <code>SlurmConfig</code> names the <code>NodeType</code>. Exactly one group must be <code>Controller</code>, which runs <code>slurmctld</code>. Only <code>Compute</code> groups take <code>PartitionNames</code>.</li><li><code>SlurmConfigStrategy</code> is <code>Managed</code>, which blocks an update when partitions in <code>slurm.conf</code> have drifted, <code>Overwrite</code>, which replaces manual edits, or <code>Merge</code>, which keeps them. This tutorial calls <code>Managed</code> the default. The migration guide in the next branch calls <code>Merge</code> the default.</li><li>Drift detection only covers the partition-to-node mapping. Edits to other <code>slurm.conf</code> settings are not watched.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.7</span><span class="m-title">CLI: three lifecycle options</span><span class="m-sum">Option A is AMI-based configuration only, which the page recommends for most users.</span></summary>
+        <ul><li>Option A leaves out <code>LifeCycleConfig</code>. No scripts or bucket are needed.</li><li>Option B sets <code>OnInitComplete</code> with a <code>SourceS3Uri</code>. HyperPod runs the AMI-based setup first, then your script. The <code>run_extensions.sh</code> script in the Awsome Distributed Training repo switches several extensions on or off.</li><li>Option C sets <code>OnCreate</code> with a <code>SourceS3Uri</code>. HyperPod skips the AMI-based setup and does not start Slurm. Your scripts do everything.</li><li><code>OnCreate</code> and <code>OnInitComplete</code> cannot be on the same group, but different groups can use different options. The bucket path must start with <code>s3://sagemaker-</code>.</li><li>Optional lifecycle configuration is Slurm only. EKS clusters still need <code>OnCreate</code> on every group.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.8</span><span class="m-title">CLI: FSx, errors and connecting</span><span class="m-sum">FSx is set per group in <code>InstanceStorageConfigs</code>, and needs a custom <code>VpcConfig</code>.</span></summary>
+        <ul><li>FSx for Lustre takes a DNS name and mount name and mounts at <code>/fsx</code> by default. FSx for OpenZFS takes a DNS name and mounts at <code>/home</code> by default. A group can have at most one of each.</li><li>The page lists the common validation errors, such as more or fewer than one controller group, partitions on a non-compute group, FSx without a custom VPC, and an AMI too old for optional lifecycle configuration, which <code>UpdateClusterSoftware</code> fixes.</li><li>The cluster usually reaches <code>InService</code> in 10 to 15 minutes. List the nodes, start a Session Manager session on the login node, and check Slurm with <code>sinfo</code> and a test <code>srun</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.9</span><span class="m-title">Cleaning up</span><span class="m-sum">A cluster stays <code>InService</code>, and on-demand instances keep billing, until you delete it.</span></summary>
+        <ul><li>With reserved capacity, the cluster's status does not change what you pay.</li><li>Delete the lifecycle or extension scripts from your bucket. With the AMI-based setup alone there is nothing to remove.</li><li>The console still makes a bucket for the CloudFormation template with the AMI-based setup, and deletes it with the stack.</li><li>Also delete data and artifacts your jobs left in S3, FSx for Lustre or EFS.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">2.10</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-getting-started-slurm.html">Getting started</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-getting-started-slurm-console.html">Console</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-getting-started-slurm-console-create-cluster-cfn.html">CloudFormation</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-getting-started-slurm-cli.html">AWS CLI</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-managing" data-stop data-c="#FFB3CF" data-icon="wrench" data-title="Managing Slurm clusters" data-say="After the cluster exists, you edit, patch, scale and delete it from the console or the CLI." data-say2="Patching swaps the root volume, so back up first." style="--c:#FFB3CF">
+    <div class="blog-head">
+      <h2>Managing Slurm clusters</h2>
+      <p>Editing, patching, scaling and deleting a Slurm cluster, and moving an older cluster to API-driven Slurm settings. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-operate-slurm.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">3.1</span><span class="m-title">In the console</span><span class="m-sum">The Clusters list shows each cluster's ARN, status and creation time. Its name opens the details.</span></summary>
+        <ul><li>Edit lets you change instance groups, add new ones, delete groups and change tags.</li><li>A cluster must keep at least one instance group. Deleting a group ends all its instances and cannot be undone, so back up first.</li><li>When you add or edit a group, you pick AMI-based configuration, with an optional extension script, or custom lifecycle scripts, with a required entrypoint.</li><li>To delete a cluster, check its details, choose Yes, delete cluster, and type <code>delete</code> to confirm.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.2</span><span class="m-title">Creating and reading with the CLI</span><span class="m-sum">Requests are JSON files you pass to commands such as <code>create-cluster</code>.</span></summary>
+        <ul><li>Lifecycle scripts go in a bucket path that starts with <code>s3://sagemaker-</code>, because the managed <code>AmazonSageMakerClusterInstanceRolePolicy</code> only reaches buckets with that prefix.</li><li>The smallest Slurm cluster is one controller group and one compute group. A cluster can have up to 20 instance groups, plus optional tags and a VPC.</li><li><code>describe-cluster</code> shows the status and also the failure messages of other HyperPod calls. <code>list-cluster-nodes</code> gives the instance IDs you need for <code>aws ssm</code>. <code>describe-cluster-node</code> and <code>list-clusters</code> fill in the rest.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.3</span><span class="m-title">Updating a cluster</span><span class="m-sum"><code>update-cluster</code> changes a group's instance count, lifecycle script and script path, or adds a group.</span></summary>
+        <ul><li>For an existing group, keep its instance type, IAM role and threads per core. Set the count higher, or lower down to 0, to scale it.</li><li>A new group needs a new name, a count of at least 1, and any instance type, role and allowed threads per core.</li><li>To scale down, <code>UpdateCluster</code> removes random instances down to a count, and <code>BatchDeleteClusterNodes</code> removes the ones you name. <code>UpdateCluster</code> can also remove whole groups.</li><li>You cannot remove a Slurm controller node. Trying gives the error <code>NODE_ID_IN_USE</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.4</span><span class="m-title">Patching the software</span><span class="m-sum"><code>update-cluster-software</code> moves the nodes to the latest HyperPod DLAMI and runs your lifecycle scripts again.</span></summary>
+        <ul><li>It replaces the root volume, so anything stored there is lost. Back it up to S3 or FSx for Lustre first.</li><li>If the cluster already has the latest DLAMI, nothing changes. If patching fails, <code>DescribeCluster</code> shows why.</li><li>Patching is API only. The console does not offer it.</li><li>The <code>patching-backup.sh</code> script in the Awsome Distributed Training repo backs up before and restores after. It stops Slurm only if the queue is empty, backs up MariaDB, and copies the paths listed in <code>LOCAL_ITEMS</code>, which you can extend.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.5</span><span class="m-title">Why migrate to API-driven settings</span><span class="m-sum">Older clusters keep their Slurm layout in <code>provisioning_parameters.json</code> in S3. You can move it into the API.</span></summary>
+        <ul><li>Node types, partitions and FSx mounts then live in <code>SlurmConfig</code> and <code>InstanceStorageConfigs</code>, stored by HyperPod. One <code>UpdateCluster</code> call replaces editing the file.</li><li>Instance types, counts, lifecycle scripts and roles do not change.</li><li>You need an AMI from January 2026 or later, a custom VPC if you use FSx, and permission for <code>sagemaker:UpdateCluster</code> and <code>sagemaker:DescribeCluster</code>.</li><li>With <code>Merge</code>, running jobs are not touched. With <code>Managed</code> or <code>Overwrite</code>, drain the partitions first. Either way, submit no new jobs during the update.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.6</span><span class="m-title">Not for multi-head clusters</span><span class="m-sum">Clusters with several controller nodes cannot fully migrate yet.</span></summary>
+        <ul><li>They need the <code>slurm_configurations</code> block of the file for the external accounting database, the shared folder that copies controller state, and the SNS topic for failover. The API has no field for any of these.</li><li>Migrating would lose job history in that database, automatic failover and the failover alerts.</li><li>The page recommends keeping the file. Do not delete it from S3 on a multi-head cluster.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.7</span><span class="m-title">The migration steps</span><span class="m-sum">Back up, upgrade, map the fields, remove the file, apply, then verify.</span></summary>
+        <ul><li>Back up <code>provisioning_parameters.json</code> from every <code>SourceS3Uri</code>, back up <code>slurm.conf</code>, and record the instance groups.</li><li>If the AMI is older, first bring the lifecycle scripts up to the latest samples, because <code>UpdateClusterSoftware</code> runs them again and old scripts can fail on new AMIs.</li><li>Map the fields: the controller, login and worker groups become <code>NodeType</code> values, partition names move to <code>PartitionNames</code>, and the FSx DNS and mount names move to <code>FsxLustreConfig</code> on each group that needs them.</li><li>Delete the file from S3 before the update. A cluster cannot use both, so the update fails and rolls back if the file is still there.</li><li>Apply with <code>update-cluster</code>, then check with <code>sinfo</code>, <code>scontrol show nodes</code>, <code>df -h</code> and a test job on each partition.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.8</span><span class="m-title">After the migration</span><span class="m-sum">A failed migration rolls back on its own. A finished one cannot be undone.</span></summary>
+        <ul><li>After a rollback, put the file back in S3 so new nodes use it, fix the request and try again.</li><li>Leaving <code>SlurmConfig</code> out of a later update does not bring back the old way.</li><li>Trim your lifecycle scripts to your own steps, since HyperPod now sets up Slurm and FSx. Move any automation that edited the file over to <code>UpdateCluster</code>.</li><li><code>Merge</code> treats <code>slurm.conf</code> as the truth. <code>Managed</code> and <code>Overwrite</code> treat the API as the truth. Clusters with continuous provisioning accept only <code>Merge</code> and reject a request that sets the strategy.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.9</span><span class="m-title">Migration troubleshooting</span><span class="m-sum">Most errors name the fix in their message.</span></summary>
+        <ul><li>"Update required to use SlurmConfig" means the AMI is too old. Run <code>update-cluster-software</code>.</li><li>Errors about controller groups or partitions mean the payload needs exactly one controller and partitions only on compute groups.</li><li>If partitions do not show, read the Cluster Agent log with <code>journalctl -u cluster-agent</code>.</li><li>FSx changes only reach new nodes. Scale the group to 0 and back up. FSx for Lustre needs TCP 988 and 1021 to 1023 open, and FSx for OpenZFS needs TCP 2049.</li><li>Drift under <code>Managed</code> means an extra partition, a node in two partitions, or a node in the wrong one. Switch to <code>Overwrite</code> for a while, switch to <code>Merge</code>, or undo the edit and run <code>scontrol reconfigure</code>.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">3.10</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-operate-slurm.html">Managing Slurm clusters</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-operate-slurm-console-ui.html">Using the SageMaker console</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-operate-slurm-cli-command.html">Using the AWS CLI</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-api-config-migration.html">Migrating to API-driven Slurm configuration</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-lifecycle" data-stop data-c="#FFC777" data-icon="blueprint" data-title="Lifecycle scripts" data-say="Lifecycle scripts let you own the whole setup of every node, from Slurm to your own tools." data-say2="They are optional now, so use them only when you need that control." style="--c:#FFC777">
+    <div class="blog-head">
+      <h2>Lifecycle scripts</h2>
+      <p>How custom lifecycle scripts set up Slurm, what HyperPod manages in the Slurm files, log rotation, FSx mounts and how to test scripts. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-lifecycle-best-practices-slurm.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">4.1</span><span class="m-title">When you need them</span><span class="m-sum">On Slurm they are optional. The AMI-based setup already installs Slurm and the main packages.</span></summary>
+        <ul><li>Use them when your scripts should run the whole setup.</li><li>On clusters with continuous provisioning, set up observability and user management with cluster extensions, not scripts. Scripts stay the way to add other software, such as Docker and Enroot.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.2</span><span class="m-title">The flow, bottom up</span><span class="m-sum">Plan the nodes, choose how Slurm is described, write the scripts, upload, then create.</span></summary>
+        <ul><li>Plan one instance group per Slurm node role you want.</li><li>Describe Slurm with <code>SlurmConfig</code> in the request, which is recommended, or in the older <code>provisioning_parameters.json</code>. With the API way, the folder holds only your own setup scripts.</li><li>Put the steps in a central <code>lifecycle_script.py</code>, and start it from an entrypoint <code>on_create.sh</code>. That entrypoint is what the create request names.</li><li>Upload the folder to a bucket path that starts with <code>sagemaker-</code>, because the managed instance policy only allows that prefix.</li><li>After you submit, HyperPod builds the instances, writes <code>resource_config.json</code> on them, and runs your scripts.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.3</span><span class="m-title">The base scripts, top down</span><span class="m-sum">Samples live in the Awsome Distributed Training repo, under <code>LifecycleScripts/base-config</code>.</span></summary>
+        <ul><li>The console does not upload them for you. Clone them, change them, upload them to your own bucket, and pick Custom lifecycle scripts.</li><li><code>create_cluster.json</code> names the bucket in <code>SourceS3Uri</code> and the entrypoint in <code>OnCreate</code>. Give each Slurm node its own, clearly named instance group.</li><li><code>on_create.sh</code> finds <code>provisioning_parameters.json</code>, which must sit in the same S3 folder and map the group names to Slurm roles.</li><li>HyperPod writes <code>/opt/ml/config/resource_config.json</code>, with the cluster ARN, instance types and IP addresses. Its path is in <code>SAGEMAKER_RESOURCE_CONFIG_PATH</code>. You never write this file.</li><li><code>lifecycle_script.py</code> reads both files and runs the scripts in order, such as <code>start_slurm.sh</code>, <code>mount_fsx.sh</code> and the MariaDB or RDS accounting setup.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.4</span><span class="m-title">Optional installs</span><span class="m-sum">The <code>utils</code> folder has more scripts that you switch on in <code>config.py</code>.</span></summary>
+        <ul><li><code>enable_docker_enroot_pyxis</code> installs Docker, Enroot and Pyxis, which you need to run containers on Slurm.</li><li><code>enable_observability</code> installs the DCGM and EFA exporters on compute nodes, and the Slurm exporter and Prometheus on the head node, for Amazon Managed Grafana dashboards.</li><li>If you reinstall a package that the DLAMI already ships, keeping it compatible is your job, and some HyperPod features may break.</li><li>With continuous provisioning, do not set <code>enable_observability</code> or <code>enable_sssd</code>, or run <code>add_users.sh</code>, on a cluster that has those extensions.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.5</span><span class="m-title">What HyperPod manages in slurm.conf</span><span class="m-sum">The HyperPod agent writes <code>slurm.conf</code> and <code>gres.conf</code> in <code>/opt/slurm/etc/</code>. AWS strongly advises against changing its settings.</span></summary>
+        <ul><li>In <code>slurm.conf</code> it sets <code>ClusterName</code>, <code>SlurmctldHost</code>, <code>PartitionName</code> and <code>NodeName</code>.</li><li>For auto-resume it needs <code>TaskPlugin=task/none</code> and <code>SchedulerParameters=permit_job_expansion</code>, and sets them by default.</li><li>In <code>gres.conf</code> it manages <code>NodeName</code> for GPU nodes.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.6</span><span class="m-title">Slurm log rotation</span><span class="m-sum">On by default. Every <code>.log</code> file in <code>/var/log/slurm/</code> rotates at 50 MB on every node type.</span></summary>
+        <ul><li>It keeps two rotated files, does not compress them, and uses copy and truncate. Afterwards it sends SIGUSR2 to <code>slurmctld</code>, <code>slurmd</code> and <code>slurmdbd</code>.</li><li>Turn it off before creation with <code>enable_slurm_log_rotation = False</code> in <code>config.py</code>.</li><li>After creation, change it by hand in <code>/etc/logrotate.d/sagemaker-hyperpod-slurm</code>: delete the file, or comment out its lines. AWS recommends keeping it on.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.7</span><span class="m-title">Mounting FSx</span><span class="m-sum">Use your own VPC, then describe the file system in the request or in the legacy file.</span></summary>
+        <ul><li>The recommended way is <code>InstanceStorageConfigs</code> per group, for FSx for Lustre or FSx for OpenZFS. The legacy way puts <code>fsx_dns_name</code> and <code>fsx_mountname</code> in <code>provisioning_parameters.json</code>.</li><li>If a Lustre file system has EFA turned on, HyperPod sets up EFA for the Lustre client itself. This needs continuous provisioning and an AMI released after November 1, 2026.</li><li>It checks that the instance has EFA, the file system has EFA, and both are in one zone. It then runs a test transfer and falls back to TCP with a warning if EFA is not used.</li><li>For EFA, let the security groups allow all traffic between themselves, and give the role <code>fsx:DescribeFileSystems</code>. Without that permission it mounts over TCP and warns.</li><li>Check an instance with <code>lnetctl net show --net efa</code> and <code>lctl list_nids</code>. Compare the <code>efa</code> and <code>tcp</code> send counters during a big transfer to check the traffic.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.8</span><span class="m-title">FSx from the console</span><span class="m-sum">Custom setup can create an FSx for Lustre file system with EFA, for Slurm and EKS. Quick setup makes one without EFA.</span></summary>
+        <ul><li>Enable EFA sets the throughput to 1,000 MB/s/TiB. The smallest size, which is also the step size, falls as throughput rises: 4.8 TB at 1,000 MB/s/TiB, 9.6 TB at 500, 19.2 TB at 250 and 38.4 TB at 125.</li><li>On Slurm you type the size. On EKS it is fixed at the minimum, and you grow it later in the FSx console.</li><li>EFA and throughput cannot change later. The file system goes in the zone of the first standard or compute group, and groups in other zones mount over TCP.</li><li>For Slurm, the console can also create or attach FSx for OpenZFS. Quick setup uses <code>/home</code>, Multi-AZ, 200 GiB and 160 MB/s. Custom setup lets you choose path, Multi-AZ or Single-AZ 2, 64 to 524,288 GiB, and 160 to 10,240 MB/s.</li><li>A new OpenZFS file system uses SSD with LZ4 and 30-day backups, and is deleted with the cluster's stack. Multi-AZ needs at least two zones.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.9</span><span class="m-title">Validating and developing scripts</span><span class="m-sum">Two scripts in the Awsome Distributed Training repo check your setup.</span></summary>
+        <ul><li><code>validate-config.py</code> compares <code>create_cluster.json</code> with <code>provisioning_parameters.json</code> before you create, and checks the EC2, VPC and FSx resources they name.</li><li><code>hyperpod-precheck.py</code> runs on the nodes, for example with <code>srun -N 8</code>. It checks the Docker packages, the FSx mount and shared user folder, and that the Slurm daemon runs on every compute node.</li><li>To build a new script without recreating clusters, log in to a node and run it there as root, since HyperPod runs scripts as root. Then add it to <code>lifecycle_script.py</code> and upload.</li><li>Test the result on a new cluster, or by replacing a node by hand. Only worker nodes can be replaced.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">4.10</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-lifecycle-best-practices-slurm.html">Lifecycle scripts</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-lifecycle-best-practices-slurm-slurm-base-config.html">Base lifecycle scripts</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-lifecycle-best-practices-slurm-what-hyperpod-overrides-in-slurm-conf.html">Slurm configuration files</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-log-rotation.html">Slurm log rotations</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-lifecycle-best-practices-slurm-slurm-setup-with-fsx.html">Mounting FSx for Lustre and Amazon FSx for OpenZFS to a cluster</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-lifecycle-best-practices-slurm-slurm-validate-json-files.html">Validating configuration files</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-lifecycle-best-practices-slurm-slurm-validate-runtime.html">Validating runtime</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-lifecycle-best-practices-slurm-slurm-develop-lifecycle-scripts.html">Developing interactive lifecycle scripts</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-extensions" data-stop data-c="#FFE873" data-icon="helm" data-title="Cluster extensions" data-say="Cluster extensions are AWS-managed add-ons that HyperPod keeps the same on every node." data-say2="One API call installs one, and new or replaced nodes get it too." style="--c:#FFE873">
+    <div class="blog-head">
+      <h2>Cluster extensions</h2>
+      <p>The two managed extensions for Slurm clusters, what they need, how to install and update them, and how to watch their health. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-extensions.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">5.1</span><span class="m-title">What an extension is</span><span class="m-sum">A software package that AWS builds and HyperPod installs, configures and keeps up on your Slurm cluster.</span></summary>
+        <ul><li>It replaces lifecycle scripts for platform features. You manage it through APIs for the life of the cluster.</li><li>There are two. <code>sagemaker-observability</code> sends node, GPU, network and Slurm metrics, and optionally NCCL metrics, to CloudWatch or Amazon Managed Service for Prometheus. <code>sagemaker-user-management</code> creates the same POSIX users on every node, grants SSH and sudo by group, and can join Active Directory.</li><li>Do not also manage the same software with scripts: no <code>enable_observability</code> with the observability extension, and no <code>add_users.sh</code> or <code>enable_sssd</code> with user management.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.2</span><span class="m-title">Versions, nodes and status</span><span class="m-sum">Without a version, HyperPod installs the latest. Settings you leave out keep their defaults, and unknown ones are rejected.</span></summary>
+        <ul><li>A cluster has at most one extension of each name. A deleted and recreated extension gets a new ARN.</li><li>It covers every node, including added and replaced ones, and runs only what fits each node type. A new node gets it within a few minutes, and may start jobs before it finishes, because extensions do not hold back scheduling.</li><li>Status runs through <code>Creating</code>, <code>Active</code>, <code>Updating</code> and <code>Deleting</code>. <code>Degraded</code> means some nodes lack the change or report a problem. The <code>Failed</code> states mean no node succeeded.</li><li><code>ActiveCount</code> equal to <code>TotalCount</code> means the change is on every node.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.3</span><span class="m-title">Health issues and retries</span><span class="m-sum"><code>Health</code> groups the problems by cause, with a code, a message and a node count. It does not list instance IDs.</span></summary>
+        <ul><li>The codes cover a bad configuration, a clash with the node (such as a used UID or port), missing permissions, a missing resource, an unreachable service, an unhealthy component, a server error that HyperPod retries itself, and <code>Other</code> when there are more than 20 causes.</li><li>New codes may appear, so code that reads <code>Health</code> should handle ones it does not know.</li><li>To retry failed nodes, fix the cause and run <code>update-cluster-extension</code> with no change. For <code>DeleteFailed</code>, run the delete again.</li><li>If only <code>ExtensionUnhealthy</code> is the problem, fix the node and wait. An extension does not repair a component someone changed by hand, unless you send a changed configuration.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.4</span><span class="m-title">How updates merge</span><span class="m-sum">Send only what changes. HyperPod merges it into the current settings with JSON merge patch.</span></summary>
+        <ul><li>Settings you leave out keep their values, nested objects merge setting by setting, and <code>null</code> resets a setting to its default.</li><li>A list you send replaces the whole list, so send the full list to add one item.</li><li>The merged result is checked against the target version. If it fails, nothing changes.</li><li>You can move up a version but not down. To go back, delete and recreate.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.5</span><span class="m-title">Prerequisites</span><span class="m-sum">A Slurm cluster with continuous provisioning, on a HyperPod default AMI from November 2, 2026 or later.</span></summary>
+        <ul><li>Custom AMIs are not supported. Older AMIs need <code>update-cluster-software</code> first. Other clusters get a <code>ValidationException</code>.</li><li>The cluster does not need to be <code>InService</code>. Nodes still coming up get the extension as they start.</li><li>Health reporting needs only the CloudWatch Logs permissions already in <code>AmazonSageMakerClusterInstanceRolePolicy</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.6</span><span class="m-title">IAM for extensions</span><span class="m-sum">Create, describe, update and delete must be allowed on the cluster ARN and on the extension ARN.</span></summary>
+        <ul><li>Listing a cluster's extensions is scoped to the cluster ARN alone, and listing versions to <code>*</code>. End each extension ARN with <code>*</code>, because its ID changes when it is recreated.</li><li>Each extension has its own ARN, so a policy can allow one extension and not the other.</li><li>Extensions run software as root on the nodes, so treat the write actions as admin rights. Never give them to the execution role, because every user who logs in can use its credentials.</li><li>The read-only actions can go to more people, such as an auditor.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.7</span><span class="m-title">Managing them</span><span class="m-sum">The console's Extensions tab on the cluster page, or four CLI commands.</span></summary>
+        <ul><li>The console installs and updates to the latest version only. Use the CLI to pick a version.</li><li><code>create-cluster-extension</code> takes the cluster ARN (not its name), the extension name, an optional version and up to 10,240 characters of settings. Observability runs with all defaults. User management needs at least <code>userSources</code>.</li><li>Install starts within about a minute and takes a few minutes per node. Poll <code>describe-cluster-extension</code> every 30 to 60 seconds.</li><li>You can update in any status except <code>Deleting</code>, and a newer request replaces one in progress.</li><li>Deleting keeps metrics already sent. The user management extension leaves users and home folders, but SSH stops being limited to your groups, so remove users first. Deleting a cluster deletes its extensions.</li><li>Create, update and delete allow 1 request per second per account.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.8</span><span class="m-title">Common errors</span><span class="m-sum">Most validation errors name what to fix.</span></summary>
+        <ul><li>Extensions are Slurm only, need continuous provisioning, and need the default AMI on every group. EKS clusters cannot use them.</li><li>Settings must be a JSON object that matches the schema. A downgrade is refused.</li><li>An account onboarded to on-AMI observability must contact AWS Support before it can create the observability extension.</li><li><code>ResourceInUse</code> means one with that name exists or is still being deleted. <code>ResourceNotFound</code> usually means an old ARN.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.9</span><span class="m-title">Watching extension health</span><span class="m-sum">On by default. Each node reports each extension as <code>HEALTHY</code>, <code>UNHEALTHY</code> or <code>UNKNOWN</code>.</span></summary>
+        <ul><li>One unhealthy node makes the extension <code>Degraded</code>. <code>UNKNOWN</code>, such as right after install, never does.</li><li>Metrics in <code>/aws/sagemaker/Clusters</code> count healthy, unhealthy and unknown nodes. Use <code>Sum</code> over 5 minutes, and alarm on <code>extension_unhealthy_count</code>, one alarm per extension.</li><li>Each node writes a JSON health record, with a status per component, to the cluster's log group, in a <code>SageMakerExtensionHealth/</code> stream. The page gives Logs Insights queries to find the bad nodes.</li><li>No metrics or logs usually means an AMI that is too old, or a role that cannot write to the <code>/aws/sagemaker/Clusters/*</code> log groups.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">5.10</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-extensions.html">Cluster extensions</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-extensions-prerequisites.html">Prerequisites and IAM permissions</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-extensions-manage.html">Managing cluster extensions</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-extensions-health.html">Monitoring extension health</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-users" data-stop data-c="#A6DCF7" data-icon="cloud" data-title="User management" data-say="Many people share one Slurm cluster, so each needs their own Linux user on every node." data-say2="The user management extension creates them, and controls SSH and sudo by group." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>User management</h2>
+      <p>The user management extension: local users, permissions, settings, day-to-day changes, IAM mapping and Active Directory. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-user-management.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">6.1</span><span class="m-title">What you get</span><span class="m-sum">You write users and groups as JSON, and the extension creates them on every node, now and later.</span></summary>
+        <ul><li>Each user has the same name and UID everywhere, a home folder on the shared file system, an SSH key pair for passwordless SSH between nodes, and a Slurm accounting entry so they can submit jobs.</li><li>It needs a Slurm cluster with continuous provisioning.</li><li>The extension has two user sources: local users listed in its settings, and Active Directory over LDAPS. You can use one or both.</li><li>Anyone allowed to update this extension can make themselves root on the nodes. Give those rights only to cluster admins.</li><li>Node access lets users install their own software, so keep their permissions as small as they can be.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.2</span><span class="m-title">Before you install</span><span class="m-sum">A shared file system for home folders, root access to it from the controller, and planned IDs.</span></summary>
+        <ul><li>Set <code>sharedFilesystemMount</code>. Otherwise it tries NFS at <code>/home</code>, then FSx for Lustre at <code>/fsx</code>, then local disk, where users cannot hop between nodes. If homes are not on <code>/fsx</code>, users also get a data folder at <code>/fsx/&lt;user&gt;</code>.</li><li>The controller creates and deletes home folders as root. Add it to <code>NoSquashNids</code> on FSx for Lustre, or to a <code>no_root_squash</code> client rule on OpenZFS. Use the subnet range, since a new controller can get a new IP.</li><li><code>slurmctld</code> must run on the controller, and <code>slurmdbd</code>, if used, must answer within 2 minutes.</li><li>Pick UIDs and GIDs from 2000 to 60000 that clash with nothing. Never change them, and do not reuse a deleted one, or the new user inherits the old files.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.3</span><span class="m-title">Installing</span><span class="m-sum">In the console, Custom install on the user management card, or <code>create-cluster-extension</code> with a configuration.</span></summary>
+        <ul><li>Quick install adds no users or groups, which limits SSH to the <code>ubuntu</code> user until you add some.</li><li>The example makes an <code>hpc-users</code> group with SSH to login and compute nodes, and a <code>cluster-admins</code> group with SSH and sudo everywhere.</li><li>Wait until the status is <code>Active</code> and <code>ActiveCount</code> equals <code>TotalCount</code>, then check with <code>id</code>, <code>getent group</code> and <code>sacctmgr</code>, and run a test <code>srun</code> as a user.</li><li>The 10,240-character limit fits about 40 to 60 users with groups. Send it minified. For more users, use Active Directory.</li><li>A new or replaced node can take jobs for 1 to 2 minutes before its users exist. A job that fails then should be resubmitted.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.4</span><span class="m-title">Health checks and limits</span><span class="m-sum">Each node checks SSSD, the home share, the SSH rules and the sudo rules.</span></summary>
+        <ul><li>Codes such as <code>HomeShareMissing</code>, <code>SSHDropInMissing</code> and <code>DirectoryOffline</code> make it <code>Degraded</code>. It does not repair them, so fix the node. A node started less than 10 minutes ago reports unknown.</li><li>Every account goes on every node. SSH and sudo target node types, not instance groups or instance types, and sudo is always full, passwordless sudo.</li><li>Users cannot join system groups such as <code>docker</code>, <code>sudo</code>, <code>wheel</code> or <code>adm</code>. The extension never adds anyone to <code>docker</code>, because that is equal to root. Use Enroot with Pyxis for containers.</li><li>One Active Directory domain per cluster. Each local user gets a Slurm entry under the <code>root</code> account and shares its fairshare. Directory users get none.</li><li>Duplicate UIDs pass the API and then fail on every node.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.5</span><span class="m-title">Moving from scripts</span><span class="m-sum">Users made with <code>create_users.sh</code>, the add-users script or <code>add_users.sh</code> can move over without being recreated.</span></summary>
+        <ul><li>If an account has the same name, UID and home folder as your settings, the extension takes it over unchanged. A clash on name or UID stops the node before any change.</li><li>Copy each user's name, UID and home folder into the settings, and give every group a fixed GID.</li><li>Once installed, only granted groups can SSH, so put everyone in a group with SSH. Keep an SSM session open while you test.</li><li>Then stop the old scripts on new nodes, for example by setting <code>ENABLE_ADD_USERS="false"</code> or emptying <code>shared_users.txt</code>.</li><li>For a directory set up with <code>enable_sssd</code>, move the bind password into Secrets Manager, list the groups in <code>ldapGroups</code>, map the SSSD settings, and set <code>enable_sssd = False</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.6</span><span class="m-title">How permissions work</span><span class="m-sum">Access comes only from groups. A group's <code>ssh</code> and <code>sudo</code> lists name the node types.</span></summary>
+        <ul><li>Once the rules are on a node, only members of groups that target it, plus <code>ubuntu</code>, can SSH in. Make sure every group that needs SSH is in the settings before people use the cluster.</li><li>An <code>AllowGroups</code> line from your scripts still applies, except for directory groups in mixed case. Remove it to let the extension decide alone.</li><li>SSM sessions do not use SSH, so they still work.</li><li>To stop users logging in to compute nodes, target only <code>login</code>. Jobs still run there through Slurm, but launchers that start processes over SSH, such as some MPI ones, need SSH to compute nodes.</li><li>The settings are the access policy, so a read-only principal can review who has sudo through the API.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.7</span><span class="m-title">The settings</span><span class="m-sum">A JSON object in <code>ConfigurationValues</code>. Only <code>userSources</code> is required.</span></summary>
+        <ul><li><code>localUsers</code> holds up to 50 groups and 100 users, plus <code>deleteUsers</code> and <code>deleteGroups</code>. A user has a name, UID, groups, an optional home folder and a shell of <code>bash</code>, <code>sh</code> or <code>nologin</code>.</li><li>A user's UID is also the GID of their own private group, so it cannot match another group's GID, and the user name cannot be a group name.</li><li><code>ldap</code> takes one to four <code>ldaps://</code> URIs, a search base, a bind DN and two secret ARNs, plus options such as <code>ldapIdMapping</code>, <code>useFullyQualifiedNames</code> and <code>sshAuthMethod</code>.</li><li>Updates merge objects but replace lists, and <code>null</code> resets a setting. Leaving a user out of a list does not delete them.</li><li>The API checks the schema and secret Regions. The nodes check uniqueness and cross-references, and refuse the whole change if one fails. A long list of system names is reserved.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.8</span><span class="m-title">Day-to-day changes</span><span class="m-sum">Every change is an <code>update-cluster-extension</code> call.</span></summary>
+        <ul><li>To add a user, send the full <code>users</code> list. AWS recommends keeping the whole <code>localUsers</code> source in one file under version control.</li><li>To give more access, add a group to the user. New groups can take up to 10 minutes to show inside Slurm jobs, because Slurm caches them.</li><li>To block a login but keep the files, set the shell to <code>nologin</code> or remove SSH groups.</li><li>UIDs, GIDs and home folders cannot change. Remove and recreate under a new name instead.</li><li>Listing a user in <code>deleteUsers</code> locks the account, ends their processes, cancels their jobs, removes their Slurm record and deletes their home and data folders for good.</li><li>To remove a group, take it off every user and list it in <code>deleteGroups</code> in the same update.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.9</span><span class="m-title">Troubleshooting users</span><span class="m-sum">Connect with SSM while you debug. It does not depend on the SSH rules.</span></summary>
+        <ul><li>On a failed install or update, each node refuses before any change, and <code>Health</code> names the setting. Common causes are a clashing name or UID, a moved home folder, a slow <code>slurmdbd</code>, a wrong bind account or an unreadable secret.</li><li>HyperPod does not retry these. Send fixed settings, or run the update with no change after fixing the node.</li><li>If a user cannot SSH in, check their groups, that the rollout is complete, that a directory user resolves, their key, and their shell.</li><li>Deleting the extension keeps all users, but SSH is no longer limited to your groups. Remove users first if you want their access gone.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.10</span><span class="m-title">Mapping users to IAM</span><span class="m-sum">Users connect through Systems Manager, and by default every session starts as <code>ssm-user</code>.</span></summary>
+        <ul><li>Give each person's IAM role or user <code>ssm:StartSession</code>.</li><li>Then tag each IAM principal with its Linux user name, using Systems Manager's Run As support, so the session starts as that person's own account.</li><li>For SSH instead, each user puts their own public key in <code>~/.ssh/authorized_keys</code>. The extension has no setting for it.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.11</span><span class="m-title">Active Directory</span><span class="m-sum">The <code>ldap</code> source joins every node to Active Directory over LDAPS through SSSD. No local accounts are made.</span></summary>
+        <ul><li>Use it when identities already live in a directory, or when you have more users than the settings can hold.</li><li>You need an LDAPS endpoint every node can reach, a dedicated read-only bind account, and two Secrets Manager secrets: the bind password and the CA certificate, each as plain text. The execution role needs <code>secretsmanager:GetSecretValue</code> on both.</li><li>Any user who can log in can read the bind password, because it is read with the execution role. Never use an admin account for it, and rotate it.</li><li>Plan for about one domain controller per 1,000 nodes, and list the domain first in <code>ldapUri</code>.</li><li>Resolving a user is not letting them in. Only groups in <code>ldapGroups</code> with <code>ssh</code> targets can log in. Membership changes in the directory apply after SSSD refreshes, with no extension update.</li><li>Applying it removes <code>ec2-instance-connect</code> for good and replaces any SSSD setup. Set <code>useFullyQualifiedNames</code> to <code>ENABLED</code> when you mix it with local users, and never change <code>ldapIdMapping</code> or the home mount later.</li><li>Setting the source to <code>null</code> removes the directory setup from every node. Home folders stay.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">6.12</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-user-management.html">User management</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-user-management-extension.html">User management extension</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-user-management-permissions.html">How permissions work</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-user-management-config.html">User management extension configuration</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-user-management-manage.html">Managing users and groups</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-user-management-create-users.html">Creating users</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-user-management-iam-mapping.html">Mapping users to IAM</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-slurm-user-management-active-directory.html">Integrating Active Directory</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-multihead" data-stop data-c="#BDEBA3" data-icon="nodes" data-title="Multiple head nodes" data-say="One controller node is a single point of failure. HyperPod lets you run backups beside it." data-say2="If the primary fails, a backup takes over on its own." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>Multiple head nodes</h2>
+      <p>Running a primary and backup controller nodes, the AWS services behind them, and the setup steps. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-multihead-slurm.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">7.1</span><span class="m-title">Primary and backups</span><span class="m-sum">One controller node is the primary. The others are backups that keep watching it.</span></summary>
+        <ul><li>A controller node, also called a head node, runs <code>slurmctld</code> and <code>slurmdbd</code>. A compute node, or worker node, runs <code>slurmd</code> and does the jobs.</li><li>A backup runs <code>slurmctld</code> in standby, and passes any controller command it gets to the primary.</li><li>If the primary fails or stops answering, a backup becomes the new primary.</li><li>You also run your own accounting database and Slurm settings.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.2</span><span class="m-title">The AWS services behind it</span><span class="m-sum">IAM, RDS for MariaDB, Secrets Manager, FSx for Lustre, a VPC and SNS.</span></summary>
+        <ul><li>Two IAM roles: one for the controller group and one for the compute group.</li><li>RDS for MariaDB holds the Slurm accounting data, job records and metering. Secrets Manager holds its credentials for the controllers.</li><li>FSx for Lustre holds the Slurm settings and runtime state that the controllers share.</li><li>SNS notifies admins when the Slurm controller turns on or off.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.3</span><span class="m-title">Two CloudFormation stacks</span><span class="m-sum">The setup uses lifecycle scripts and AWS CLI commands on Amazon Linux. Its shell variables last only for the session.</span></summary>
+        <ul><li>The first template, <code>sagemaker-hyperpod.yaml</code>, makes the compute role, an S3 bucket for scripts, public and private subnets with NAT, two security groups and an FSx volume. You give it a primary and a backup Availability Zone ID.</li><li>The second, <code>sagemaker-hyperpod-slurm-multi-headnode.yaml</code>, makes the controller role, the RDS for MariaDB instance, the SNS topic and the database secret.</li><li>You save the outputs of each stack as shell variables for the next steps.</li><li>Then you create a policy from the sample <code>AmazonSageMakerClustersExecutionRolePolicy</code> JSON in the Awsome Distributed Training repo and attach it to the controller role.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.4</span><span class="m-title">Scripts and the cluster</span><span class="m-sum">Upload the base lifecycle scripts, and a <code>provisioning_parameters.json</code> with a <code>slurm_configurations</code> block.</span></summary>
+        <ul><li>That block names the database secret, the database endpoint and user, the shared folder <code>/fsx</code>, and the SNS topic. The topic is optional, and without it there are no alerts.</li><li>The example cluster has a controller group of two <code>ml.t3.medium</code> and a compute group of two <code>ml.c5.xlarge</code>, across both private subnets. Creation can take up to 15 minutes.</li><li>The page notes that with API-driven configuration the file is not needed. The migration guide above says multi-head clusters should keep it.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.5</span><span class="m-title">Notes for running it</span><span class="m-sum">Each controller group must keep at least one node.</span></summary>
+        <ul><li>To move an existing cluster to several controllers, provision the resources, move the old controller group into <code>worker_groups</code>, name a new <code>controller_group</code>, and run <code>update-cluster</code>.</li><li>You can scale controllers down with <code>update-cluster</code>, or remove some with <code>batch-delete-cluster-nodes</code>, but never to 0.</li><li>Clusters created before January 24, 2025 must run <code>UpdateClusterSoftware</code> before either command.</li><li>For creation problems, read the failure message on the cluster page, or search CloudWatch log groups for <code>clusters</code>.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">7.6</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-multihead-slurm.html">Multi-head node support</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-multihead-slurm-setup.html">Setting up multiple controller nodes</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-multihead-slurm-cfn.html">Provisioning resources</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-multihead-slurm-iam.html">Creating and attaching an IAM policy</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-multihead-slurm-scripts.html">Preparing and uploading lifecycle scripts</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-multihead-slurm-create.html">Creating a cluster</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-multihead-slurm-notes.html">Considerations</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-multihead-slurm-variables-reference.html">Environment variables reference</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-accounting" data-stop data-c="#FFB3CF" data-icon="db" data-title="An external accounting database" data-say="Slurm keeps job history and fairshare in a database, by default on the controller node." data-say2="Move it to your own database and the history survives controller failures and cluster updates." style="--c:#FFB3CF">
+    <div class="blog-head">
+      <h2>An external accounting database</h2>
+      <p>Keeping Slurm accounting in your own MySQL-compatible database: setup, changes, sharing, migration and errors. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-external-accounting-db-slurm.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">8.1</span><span class="m-title">Why use one</span><span class="m-sum">Slurm stores job history, fairshare, user associations and QOS in SQL. HyperPod puts MariaDB on the controller by default.</span></summary>
+        <ul><li>An outside database, such as Amazon RDS, keeps the data through controller failures, replacements and cluster updates.</li><li>Several clusters can share one, building history across clusters that come and go.</li><li>HyperPod does not run the database. Sizing, patching, backups and availability are yours, and so are the network path and the secret.</li><li>It needs continuous provisioning and an AMI released after August 30, 2026. Once attached, a cluster cannot go back to the internal MariaDB.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.2</span><span class="m-title">How it works</span><span class="m-sum">Add an <code>AccountingDatabase</code> object under <code>Orchestrator.Slurm</code>, or use the console's Accounting database section.</span></summary>
+        <ul><li>You give two required values: the endpoint and a Secrets Manager secret ARN. <code>Port</code> defaults to 3306 and <code>Name</code> to <code>slurm_acct_db_{cluster_id}</code>.</li><li>HyperPod reads the secret, writes the Slurm accounting settings on the controller, tests the connection and starts <code>slurmdbd</code>. The cluster reaches <code>InService</code> only if that works.</li><li>HyperPod never stores the credentials, only the secret ARN.</li><li>If setup fails, the cluster does not fall back to the internal database, because that would leave a lasting gap in <code>sacct</code> and fairshare. Creation fails instead.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.3</span><span class="m-title">Prerequisites</span><span class="m-sum">A MySQL or MariaDB database. Slurm accounting speaks only the MySQL protocol, so PostgreSQL and SQL Server cannot be used.</span></summary>
+        <ul><li>The database security group must allow the port, 3306 by default, from the cluster security group. An on-premises database needs Direct Connect or a VPN.</li><li>The secret, in the cluster's Region, holds a JSON object with <code>username</code> and <code>password</code>. SageMaker cannot read it in advance, so check it yourself.</li><li>A custom VPC needs a Secrets Manager VPC endpoint with private DNS. The execution role needs <code>secretsmanager:GetSecretValue</code>, and <code>kms:Decrypt</code> for a customer managed key.</li><li>Grant the user all rights on the accounting schema only. <code>ALL ON *.*</code> lets one cluster read or drop every other cluster's tables, so keep it for tests. The collation must be case-insensitive.</li><li>Turn on and enforce TLS on the database, at least <code>ssl-mode=REQUIRED</code>, and do not use plaintext connections in production.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.4</span><span class="m-title">Creating with one</span><span class="m-sum">With the CLI, add the object to <code>create_cluster.json</code>. In the console, choose Use an existing external database.</span></summary>
+        <ul><li>The cluster needs continuous provisioning, <code>SlurmConfig</code> on each group, and a VPC that can reach the database.</li><li>If you also use lifecycle scripts, do not create a local accounting database or start <code>slurmdbd</code>. Let HyperPod start it.</li><li><code>describe-cluster</code> echoes the settings and the secret ARN, never the credentials. If setup fails, the status is <code>Failed</code> with the reason.</li><li>The console needs <code>secretsmanager:ListSecrets</code> and <code>rds:DescribeDBInstances</code> on <code>*</code> to list your secrets and instances.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.5</span><span class="m-title">A new database from the console</span><span class="m-sum">The console can create an RDS for MariaDB instance as part of the cluster's CloudFormation stack.</span></summary>
+        <ul><li>It goes in the private subnets, encrypted and not public, with a security group open only to the cluster, and a parameter group with Slurm's recommended settings. RDS manages the secret.</li><li>Defaults: <code>db.m5.large</code>, 20 GiB, port 3306 and user <code>admin</code>. The cluster's VPC must be your own, with subnets in at least 2 Availability Zones.</li><li>The console role needs extra RDS and CloudFormation permissions, because the stack runs with that role's rights.</li><li>Deleting the cluster leaves the stack and database. Deleting the stack takes a final snapshot, which you pay for until you delete it.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.6</span><span class="m-title">Changing the database</span><span class="m-sum">One <code>UpdateCluster</code> call points a running cluster at another existing database.</span></summary>
+        <ul><li>HyperPod rewrites the settings and restarts <code>slurmdbd</code>. Running jobs keep going, but their new records are lost, so AWS recommends stopping jobs and moving the data first.</li><li>The data is not moved for you.</li><li>If checks fail, the cluster keeps the old database. <code>RevertFailed</code> means <code>slurmdbd</code> is unhealthy and you should retry with a working setup.</li><li>Rotating the password is not an update. Rotate the secret and <code>slurmdbd</code> picks it up, as long as both keys stay.</li><li>Check with <code>scontrol show config</code> and <code>sacct</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.7</span><span class="m-title">Sharing and migrating</span><span class="m-sum">Clusters that share a database get their own tables, prefixed with the cluster name.</span></summary>
+        <ul><li>Keep cluster names to 40 characters or fewer, and make them differ by more than case, or two clusters can write to the same tables. A separate <code>Name</code> per cluster isolates them fully.</li><li>HyperPod never deletes data from your database. A recreated cluster with the same name reuses its old tables.</li><li>Moving from internal to external, or between external databases, is supported. Use <code>mysqldump</code> and <code>mysql</code> on the controller before the switch, because the switch erases the internal database's login.</li><li>Skip the migration and the cluster still works, but old history and fairshare are gone.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.8</span><span class="m-title">Health and errors</span><span class="m-sum">If <code>slurmdbd</code> stops, HyperPod sends a <code>Warn</code> event. Jobs keep running, but nothing is recorded.</span></summary>
+        <ul><li>Every error is final. Fix the cause and send a new request.</li><li>The <code>EXTERNAL_DB_</code> codes cover a secret that cannot be read or has the wrong shape, a database that cannot be reached, rejected credentials, bad connection details, missing privileges, and a cluster ID that does not match.</li><li>The request is refused at once for a <code>localhost</code> endpoint, an endpoint with a scheme or port, a bad name, or a <code>SlurmConfigStrategy</code> with continuous provisioning.</li><li>Setup logs go to the cluster's log group, in <code>SageMakerAccountingDatabaseEvents/</code> streams.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">8.9</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-external-accounting-db-slurm.html">Using an external accounting database with Slurm clusters</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-jobs" data-stop data-c="#FFC777" data-icon="robot" data-title="Running jobs" data-say="Once you can log in, you run jobs with the usual Slurm commands." data-say2="Containers run through Enroot and Pyxis, and the SageMaker libraries speed up distributed training." style="--c:#FFC777">
+    <div class="blog-head">
+      <h2>Running jobs</h2>
+      <p>Logging in to the nodes, scheduling jobs, containers, task prologs, and the SageMaker distributed training libraries. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-run-jobs-slurm.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">9.1</span><span class="m-title">Logging in</span><span class="m-sum">Use <code>aws ssm start-session</code> with the target <code>sagemaker-cluster:[cluster-id]_[instance-group-name]-[instance-id]</code>.</span></summary>
+        <ul><li>Get the IDs from the console, or from <code>describe-cluster</code> and <code>list-cluster-nodes</code>.</li><li>You arrive as root. Switch to <code>ubuntu</code> with <code>sudo su - ubuntu</code> before you run jobs.</li><li>The <code>easy-ssh.sh</code> script in the Awsome Distributed Training repo finds the IDs and connects in one line. It also prints an <code>~/.ssh/config</code> entry that goes through an SSM proxy.</li><li>Add that entry and your public key to <code>~/.ssh/authorized_keys</code> on the node, and <code>ssh &lt;cluster-name&gt;</code> works, including from an IDE such as VS Code Remote - SSH.</li><li>For many users, see the user management branch above.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.2</span><span class="m-title">Scheduling a job</span><span class="m-sum">Use the normal <code>sbatch</code> or <code>srun</code>, for example <code>srun -N 8 --exclusive train.sh</code>.</span></summary>
+        <ul><li>Training can run in <code>conda</code>, <code>venv</code>, <code>docker</code> or <code>enroot</code>. A shared FSx file system can hold the environment.</li><li>The example trains Llama 2 with FSDP. It builds a Conda environment on FSx with a one-node <code>srun</code>, then a launcher script runs <code>torchrun</code> with values from Slurm's variables.</li><li>For auto-resume, set <code>MASTER_ADDR</code> properly in that launcher.</li><li>All HyperPod examples are in the <code>3.test_cases</code> folder of the Awsome Distributed Training repo. The jobs page also points to the SageMaker HyperPod workshop, which this site did not read.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.3</span><span class="m-title">Docker containers</span><span class="m-sum">Enroot turns Docker images into a runtime Slurm can use, and Pyxis runs it with <code>srun --container-image</code>.</span></summary>
+        <ul><li>The base lifecycle scripts install Docker, Enroot and Pyxis by default, with <code>enable_docker_enroot_pyxis=True</code>.</li><li>Those scripts move the Docker and Enroot roots to local NVMe at <code>/opt/dlami/nvme</code> when it exists. The root volume is a 100 GB EBS volume, which large LLM containers would fill. Check the paths in <code>enroot.conf</code> and <code>daemon.json</code>.</li><li>Test with a CUDA image and <code>nvidia-smi</code>, through <code>srun</code> or <code>sbatch</code>.</li><li>To pull SageMaker or DLC images from ECR, give the cluster role ECR pull permissions.</li><li>Mount the host's <code>/var/log/aws/clusters</code> into the container. The example trains a 70B Llama 2 with the SMP library on 8 nodes.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.4</span><span class="m-title">Task prologs</span><span class="m-sum">A task prolog runs before each task and adds environment variables, with no change to your job scripts.</span></summary>
+        <ul><li>Slurm allows one <code>TaskProlog</code>. HyperPod AMIs point it at a dispatcher, <code>/opt/slurm/etc/task_prolog.sh</code>, which runs every executable script in <code>/opt/slurm/etc/task_prolog.d/</code> by file name.</li><li>Each script prints <code>export NAME=value</code> lines. If two set the same variable, the later one wins, so use a high prefix such as <code>900_</code>.</li><li>Do not change the <code>TaskProlog</code> line, or HyperPod features that inject variables, such as observability, stop getting them.</li><li>It runs inside Pyxis containers too, so images need bash at <code>/bin/bash</code>.</li><li>Scripts placed by hand vanish when a node is replaced. Install them from a lifecycle script to keep them.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.5</span><span class="m-title">Distributed training libraries</span><span class="m-sum">HyperPod can use SMDDP for data parallel training and SMP for model parallel training.</span></summary>
+        <ul><li>SMDDP works with PyTorch DDP, FSDP, DeepSpeed and Megatron-DeepSpeed. It offers an <code>AllGather</code> tuned for AWS and node-to-node traffic that uses the AWS network fully.</li><li>It needs PyTorch 2.0.1 or later, CUDA 11.8 or later, Python 3.10 or later, IMDSv2, and <code>ml.p4d.24xlarge</code> or <code>ml.p4de.24xlarge</code>.</li><li>Install it from its binary, or use a SageMaker Deep Learning Container that has it. In a container, mount <code>/var/log</code> from the host.</li><li>SMP offers fully sharded data parallelism, expert parallelism, FP16, BF16 and FP8 mixed precision, and tensor parallelism. It works with PyTorch FSDP, Megatron and Transformer Engine.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">9.6</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-run-jobs-slurm.html">Jobs on HyperPod clusters</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-run-jobs-slurm-access-nodes.html">Accessing cluster nodes</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-run-jobs-slurm-schedule-slurm-job.html">Scheduling Slurm jobs</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-run-jobs-slurm-docker.html">Running Docker containers</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-run-jobs-slurm-task-prolog.html">Inject environment variables</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-run-jobs-slurm-distributed-training-workload.html">Running distributed training workloads</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-observability" data-stop data-c="#FFE873" data-icon="chat" data-title="Observability" data-say="The observability extension puts exporters on every node and sends their metrics to one place." data-say2="CloudWatch is the default. Amazon Managed Service for Prometheus and Grafana are options." style="--c:#FFE873">
+    <div class="blog-head">
+      <h2>Observability</h2>
+      <p>The observability extension, its settings, Grafana and Prometheus setup, and the metrics a Slurm cluster exports. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-cluster-observability-slurm.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">10.1</span><span class="m-title">The big picture</span><span class="m-sum">Metrics on cluster health, use and performance, shown in Grafana dashboards, give one view of the cluster.</span></summary>
+        <ul><li>You set it up with the observability extension, which sends metrics to CloudWatch or Amazon Managed Service for Prometheus, and can collect host profiles.</li><li>If lifecycle scripts already installed exporters, remove them first, or the install fails on a port conflict.</li><li>The page also points to the SageMaker HyperPod workshop, which this site did not read.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.2</span><span class="m-title">What the extension runs</span><span class="m-sum">One metric store at a time: CloudWatch by default, or Prometheus when you give a remote write URL.</span></summary>
+        <ul><li>The node exporter (port 9100) runs on every node. The DCGM exporter (9400) runs on compute nodes with NVIDIA GPUs, and the EFA exporter (9109) on compute nodes with EFA.</li><li>A Slurm job exporter (9110) runs on compute nodes. Slurm cluster metrics come from the controller. An OpenTelemetry Collector runs on every node.</li><li>Nodes without GPUs or EFA skip those exporters, so one configuration fits mixed clusters.</li><li>Exporters listen only on loopback, except the collector's health port 13133. Block 13133 in your security groups to keep it private.</li><li>It needs continuous provisioning. To view CloudWatch metrics in Amazon Managed Grafana, the workspace must run Grafana 12 or later.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.3</span><span class="m-title">Installing it</span><span class="m-sum">The quick start is <code>create-cluster-extension</code> with <code>{}</code>, which sends metrics to CloudWatch.</span></summary>
+        <ul><li>In the console, the Extensions tab lets you pick metrics, host profiling, a metric store and a Grafana workspace. Quick setup installs it with CloudWatch.</li><li>For Prometheus, the console tries to add <code>aps:RemoteWrite</code> to the execution roles, and warns if it cannot.</li><li>An update changes only what you send and restarts only the affected parts. <code>{"prometheus":null}</code> switches back to CloudWatch.</li><li>After a switch, new metrics go only to the new store. Old ones are not copied.</li><li>Deleting it removes its parts from every node but keeps metrics already sent.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.4</span><span class="m-title">Moving off lifecycle-script exporters</span><span class="m-sum">Install the extension last. It fails on any node where an old exporter still holds a port.</span></summary>
+        <ul><li>Set <code>enable_observability = False</code> in <code>config.py</code> and upload it, so new nodes stop starting the old containers.</li><li>On every node, including controller and login nodes, remove the <code>node-exporter</code>, <code>dcgm-exporter</code>, <code>efa-exporter</code> and <code>otel-collector</code> containers. They restart on their own, so stopping them is not enough.</li><li>Point <code>prometheus.remoteWriteUrl</code> at the same workspace to keep your dashboards. Slurm panels now read <code>slurm_*</code> metrics from the controller instead of the community exporter.</li><li>The other way out is to turn off node, GPU and network metrics, which frees their ports.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.5</span><span class="m-title">The settings</span><span class="m-sum">All optional. <code>{}</code> gives the defaults, and unknown settings are rejected.</span></summary>
+        <ul><li>Node and GPU metrics are <code>BASIC</code>, <code>ADVANCED</code> or <code>DISABLED</code>. Network, job and cluster metrics are on or off. NCCL metrics are off by default.</li><li>Basic GPU metrics are 23 DCGM fields. Advanced adds ECC errors, retired pages, NVLink and throttling, for 47.</li><li>Each family collects every 30 seconds by default, from 30 to 300.</li><li>NCCL metrics load a profiler plugin into new job steps, replacing your own <code>NCCL_PROFILER_PLUGIN</code>. They need glibc 2.34 or later, and node metrics turned on.</li><li><code>grafana.workspaceId</code> only tells the console where to set up dashboards. HyperPod sets <code>region</code>, <code>clusterArn</code>, <code>clusterName</code> and <code>previousVersion</code> itself.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.6</span><span class="m-title">Host profiling</span><span class="m-sum">Samples CPU stack traces on worker nodes and sends them to CloudWatch. It does not profile GPU code.</span></summary>
+        <ul><li>It skips controller, login and restricted groups. An eBPF profiler samples 20 times a second and sends profiles every 60 seconds.</li><li>It needs Linux kernel 5.9 or later. Memory is capped at 512 MiB for the profiler and 384 MiB for its collector, and it uses a few hundredths of a core.</li><li>Profiles carry the Slurm job name as <code>service.name</code>, or <code>host-system</code> outside a job, plus the instance and node names.</li><li>You can also start it from HyperPod Insights in CloudWatch, which turns it on for the whole cluster until you turn it off. CloudWatch quotas and charges apply.</li><li>The extension page names <code>cloudwatch:PutProfileRecords</code> as the permission. The settings page names <code>cloudwatch:PutOtelProfiles</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.7</span><span class="m-title">Permissions and viewing</span><span class="m-sum">The execution role needs <code>cloudwatch:PutMetricData</code> for CloudWatch, or <code>aps:RemoteWrite</code> on the workspace for Prometheus.</span></summary>
+        <ul><li><code>AmazonSageMakerClusterInstanceRolePolicy</code> covers the CloudWatch metrics and profiling, but not <code>aps:RemoteWrite</code>.</li><li>In CloudWatch, query with PromQL in Query Studio. Each metric carries cluster and instance attributes, written with an <code>@resource.</code> prefix.</li><li>In Prometheus the same attributes are labels, with dots turned into underscores.</li><li>A Grafana workspace needs IAM Identity Center or SAML for logins. The console sets up its data source and dashboards.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.8</span><span class="m-title">Health and troubleshooting</span><span class="m-sum">Each node reports the health of every component. Fixing the node clears the issue.</span></summary>
+        <ul><li>The message names the first broken part in order, starting with the collector, then delivery, then each exporter, because later parts depend on earlier ones.</li><li>Each component logs to its own <code>SageMakerObservability…</code> stream in the cluster's log group.</li><li>A port conflict means another process, often an old exporter, holds the port.</li><li>If delivery is unhealthy, check the role's permission, the VPC endpoints and <code>AccessDenied</code> in the collector log.</li><li>An account on the earlier on-AMI observability preview must contact AWS Support first.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.9</span><span class="m-title">Prometheus and Grafana setup</span><span class="m-sum">Needed for Amazon Managed Grafana, or for Prometheus as the store.</span></summary>
+        <ul><li>Turn on IAM Identity Center first, and make an admin user.</li><li>The sample <code>cluster-observability.yaml</code> stack makes a Prometheus workspace and a Grafana workspace with CloudWatch and Prometheus as data sources. Use its <code>AMPRemoteWriteURL</code> output as the remote write URL.</li><li>If the console set up Grafana, you are done. For your own workspace, add the Prometheus data source and import the Slurm, Node Exporter Full, NVIDIA DCGM, EFA and FSx for Lustre dashboards.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.10</span><span class="m-title">Exported metrics</span><span class="m-sum">The reference lists what each Grafana dashboard shows.</span></summary>
+        <ul><li>Slurm: job and node counts and states, and per-partition CPUs, memory and GPUs in use and free.</li><li>Node exporter: load averages, memory and swap, disk space, network bytes and disk I/O.</li><li>DCGM: clocks, temperatures, power, energy, memory use, XID errors, NVLink bandwidth and remapped rows.</li><li>EFA: errors, bytes and packets, and RDMA reads and writes. FSx for Lustre: reads, writes, metadata operations and free space. That dashboard reads CloudWatch, in the file system's Region.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.11</span><span class="m-title">Slurm metrics in CloudWatch</span><span class="m-sum">HyperPod also publishes Slurm metrics in the <code>/aws/sagemaker/Clusters</code> namespace, by <code>ClusterId</code>.</span></summary>
+        <ul><li>Cluster level: nodes, idle and failed nodes, CPU and GPU counts and idle counts, running, pending and preempted jobs, and average and maximum wait time.</li><li>Instance level: average GPU, GPU memory, CPU and memory use.</li><li>The same namespace holds the extension health counts.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">10.12</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-cluster-observability-slurm.html">Observability</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-cluster-observability-slurm-extension.html">Observability extension</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-cluster-observability-slurm-extension-config.html">Observability extension configuration</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-cluster-observability-slurm-prerequisites.html">Prerequisites</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-cluster-observability-slurm-managed-grafana-ws.html">Setting up a Grafana workspace</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-cluster-observability-slurm-exported-metrics-reference.html">Exported metrics reference</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-slurm-metrics.html">Slurm metrics</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-events" data-stop data-c="#A6DCF7" data-icon="chat" data-title="Slurm cluster events" data-say="Clusters with continuous provisioning emit structured events for what happens to them." data-say2="Read them in the console or the CLI, or route them through EventBridge." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>Slurm cluster events</h2>
+      <p>Which events a Slurm cluster emits and how to list, read and automate them. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-cluster-events-slurm-page.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">11.1</span><span class="m-title">What you get</span><span class="m-sum">Events at the cluster, instance group and instance level, for provisioning, scaling, failures and alerts.</span></summary>
+        <ul><li>Only clusters with <code>NodeProvisioningMode</code> set to <code>Continuous</code> emit them.</li><li>Common events cover instances, scaling, capacity reservations, lifecycle scripts, ENIs, FSx and patching.</li><li>Slurm events cover checks of the provisioning parameters, munge key creation, <code>slurm.conf</code> drift, Slurm reconfiguration and rollback. Before, you could only see these in CloudWatch logs.</li><li>Events from a scaling or deep health check request carry its operation ID, so you can list them for that one request.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">11.2</span><span class="m-title">Reading them</span><span class="m-sum">The cluster's Events tab in the console, or the <code>ListClusterEvents</code> and <code>DescribeClusterEvent</code> APIs.</span></summary>
+        <ul><li>The tab lists level, ID, resource, description and time, with search, sorting and details. It can filter by operation ID, and warns when an operation in progress has <code>Error</code> events.</li><li><code>list-cluster-events</code> filters by resource type, instance group, node, time window and operation ID.</li><li><code>describe-cluster-event</code> returns one event's level, description and metadata.</li><li>The API needs <code>sagemaker:ListClusterEvents</code> and <code>sagemaker:DescribeClusterEvent</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">11.3</span><span class="m-title">EventBridge</span><span class="m-sum">Every event also goes to EventBridge as <code>SageMaker HyperPod Cluster Event</code>.</span></summary>
+        <ul><li>Send them on to Lambda, SNS, Step Functions or SQS.</li><li>Filter on <code>EventLevel</code> to alert only on <code>Error</code>, or on the cluster ARN for one cluster.</li><li>The full catalog and the other two detail types are in the cluster events reference, on the Getting started page.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">11.4</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-cluster-events-slurm-page.html">Slurm cluster events</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-resiliency" data-stop data-c="#BDEBA3" data-icon="wrench" data-title="Resiliency" data-say="Hardware fails on big clusters. HyperPod checks the nodes, replaces bad ones and restarts jobs." data-say2="The controller node can keep its state now too." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>Resiliency</h2>
+      <p>Controller state on EFS, health checks, automatic recovery and auto-resume, hung job detection, and manual reboots and replacements. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-resiliency-slurm.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">12.1</span><span class="m-title">Controller state on EFS</span><span class="m-sum">HyperPod keeps the controller's Slurm state on an EFS file system it owns and manages, at no extra cost.</span></summary>
+        <ul><li>The job queue, node and partition state, Slurm settings and accounting database live there, not on the root volume.</li><li>So that state survives a replacement, <code>UpdateClusterSoftware</code> and reboots, and you can replace a controller yourself like a worker.</li><li>It needs API-driven Slurm settings and a cluster created with an AMI from November 23, 2026 or later. Older clusters keep the old behaviour, and a software update does not add it.</li><li>HyperPod mounts EFS at <code>/mnt/sagemaker-controller</code> and links <code>/opt/slurm/etc</code>, <code>/var/spool/slurmctld</code> and <code>/var/lib/mysql</code> into it, so the usual paths still work.</li><li>Anything written elsewhere on the root volume is still lost. Accounting is kept on the primary controller only and does not fail over to a backup.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">12.2</span><span class="m-title">Replacing a controller</span><span class="m-sum">Choose the replace action in the console, or call <code>batch-replace-cluster-nodes</code>. HyperPod never does it on its own.</span></summary>
+        <ul><li>The new controller mounts the same EFS, the cluster learns its new IP, and <code>slurmctld</code> resumes with the queue, settings and history.</li><li>Running jobs keep going, and compute nodes reconnect by themselves.</li><li>First copy off anything outside the Slurm folders: packages, scripts, cron jobs, <code>/home</code>, prolog scripts, local logs and agent credentials. Keep such things in lifecycle scripts next time.</li><li>Edits under <code>/opt/slurm/etc</code>, such as a partitions include file, now survive replacement.</li><li>Without this feature, recovering a controller takes an AWS Support case and the Slurm state is lost.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">12.3</span><span class="m-title">The 5 GB limit</span><span class="m-sum">Controller storage is for Slurm state only. Do not keep data, datasets or logs there.</span></summary>
+        <ul><li>At 2 GB you get an AWS Health notice and a yellow login banner. At 5 GB a critical notice and a red banner, with a short time to clean up.</li><li>Above the limit, write access is revoked. Running jobs, <code>squeue</code>, <code>sinfo</code>, SSH and replacement still work, but new <code>sbatch</code> jobs and config changes fail, and you cannot even delete files.</li><li>To recover, open an AWS Support case. Support restores writes for 24 hours, and you delete your own files from the mount in that time.</li><li>Never delete or change the three HyperPod-managed folders. The page gives read-only commands to find what is using space.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">12.4</span><span class="m-title">The health monitoring agent</span><span class="m-sum">The agent keeps checking each GPU or Trainium instance, its accelerators and its EFA network.</span></summary>
+        <ul><li>When it finds an instance or GPU failure, it marks the instance as unhealthy.</li><li>It runs the same checks on Slurm and EKS, and the page points to the EKS health monitoring docs for the details.</li><li>Slurm clusters gained it on September 11, 2025, and need <code>UpdateClusterSoftware</code> to the latest AMI to use it.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">12.5</span><span class="m-title">Deep health checks</span><span class="m-sum">Longer hardware tests that run when nodes start, or whenever you ask with <code>StartClusterHealthCheck</code>.</span></summary>
+        <ul><li><code>InstanceStress</code> runs <code>stress-ng</code> and GPU and PCI counts (about 1 to 2 minutes), DCGM level 4 diagnostics (about 45 to 90 minutes) and an EFA loopback test (about 2 to 5 minutes).</li><li><code>InstanceConnectivity</code> runs NCCL <code>all_reduce</code> tests across nodes, about 5 to 15 minutes.</li><li>Turn on the start-time checks with <code>OnStartDeepHealthChecks</code> on an instance group. Nodes under test sit in a <code>hyperpod-deep-health-check</code> reservation and show <code>DeepHealthCheckInProgress</code>. A node that fails is replaced and tested again.</li><li>On-demand checks run from the console or the CLI, one request per cluster at a time. They wait for a running job, but skip the node if the job does not end within 10 minutes.</li><li>They run on worker nodes only, and need the latest AMI. Logs go to <code>DeepHealthCheckResults/</code> streams and to a log file on each node.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">12.6</span><span class="m-title">Automatic node recovery</span><span class="m-sum">Set node recovery to <code>Automatic</code>, the default and the recommended choice, and HyperPod reboots or replaces faulty nodes.</span></summary>
+        <ul><li>It acts on findings from the health monitoring agent, basic health checks and deep health checks.</li><li>With <code>None</code>, the agent only labels the faulty instance and nothing is repaired. AWS does not recommend it.</li><li>When the agent finds a hardware fault, the node is drained. It is replaced once all its jobs have exited.</li><li>With deep health checks on, a replacement must pass them before it takes work, but an auto-resumed job can use any other free node.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">12.7</span><span class="m-title">Auto-resume</span><span class="m-sum">Add <code>--auto-resume=1</code> to <code>srun</code>, and a job that fails from hardware is restarted from its last checkpoint after the bad nodes are replaced.</span></summary>
+        <ul><li>On failure it checks GPUs with <code>nvidia-smi</code>, Trainium through Neuron sysfs, and EFA with connectivity tests.</li><li>Run the job in an exclusive allocation from <code>sbatch</code> or <code>salloc</code>, with all setup inside one <code>srun</code>, so a new node gets the same environment.</li><li>Do not trust <code>$SLURM_JOB_NODELIST</code> after a resume. Read the node list from <code>scontrol</code> and set <code>MASTER_ADDR</code> from it.</li><li>The flag covers only that one job step, not other <code>srun</code> calls in the allocation. With auto-resume, failed nodes are always replaced, never rebooted.</li><li>Jobs on nodes with GRES are requeued and start again from the beginning. Jobs without auto-resume just exit.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">12.8</span><span class="m-title">Hung job detection</span><span class="m-sum">Finds jobs that hold their GPUs but make no progress, writes an event to CloudWatch, and can cancel them.</span></summary>
+        <ul><li>It is off by default. Turn it on per job by pointing <code>HYPERPOD_HANG_RULES</code> at a rules file with <code>{"enabled": true}</code> on shared storage. Existing clusters need the latest AMI.</li><li>Default detection flags a job whose output stops while the GPUs sit idle but hold memory, or whose output stops for longer whatever the GPUs do.</li><li>Your own <code>log_pattern</code> rules replace that default. AWS recommends one that tracks steps or epochs, because the default misses a job that keeps its GPUs busy in a loop.</li><li>The action is <code>notify</code> by default, or <code>cancel</code>. Slurm requeues cancelled jobs unless you submit with <code>--no-requeue</code>.</li><li>A bad rules file only shows as a <code>CONFIG_ERROR</code> event in the log stream, so test it on a short job. Make rules files writable only by their owner, since anyone who can edit one can cancel jobs.</li><li>Up to 20 rules and 1 MB per file, in RE2 syntax. It is separate from auto-resume.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">12.9</span><span class="m-title">Manual reboot or replace</span><span class="m-sum">If auto-resume does not bring a stuck node back, recover it yourself.</span></summary>
+        <ul><li>Reboot for short-lived or software problems, such as hangs, memory leaks, GPU driver issues or kernel updates. Replace for hardware faults, repeated health check failures, or a node that stays stuck after several reboots.</li><li>The preferred way is the <code>BatchRebootClusterNodes</code> and <code>BatchReplaceClusterNodes</code> APIs. The older way is <code>scontrol update</code> with a reason of <code>Action:Reboot</code> or <code>Action:Replace</code> on the controller.</li><li>A replaced node waits for running jobs, comes back with the same host name, and can take a while. Do not change its state or restart the controller meanwhile.</li><li>As a last resort, set the node to <code>down</code> with sudo. That kills all its jobs, so unsaved work is lost.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">12.10</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-resiliency-slurm.html">Cluster resiliency</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-controller-resiliency-slurm.html">Controller node resiliency</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-resiliency-slurm-cluster-health-check.html">Health monitoring agent</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-resiliency-slurm-deep-health-checks.html">Deep health checks</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-resiliency-slurm-auto-resume.html">Automatic node recovery and auto-resume</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-resiliency-slurm-hang-detection.html">Hung job detection</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-resiliency-slurm-replace-faulty-instance.html">Manually replace or reboot a node using Slurm</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-scaling" data-stop data-c="#FFB3CF" data-icon="nodes" data-title="Continuous provisioning and cluster management" data-say="Continuous provisioning stops a cluster from failing just because some capacity is missing." data-say2="It takes what it can get now and keeps adding the rest." style="--c:#FFB3CF">
+    <div class="blog-head">
+      <h2>Continuous provisioning and cluster management</h2>
+      <p>How continuous provisioning scales a Slurm cluster and bills it, minimum counts, and where the logs and tags are. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-scaling-slurm.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">13.1</span><span class="m-title">A desired state, not all or nothing</span><span class="m-sum">Before, one group that could not fill made the whole create or update fail and roll back.</span></summary>
+        <ul><li>Now HyperPod records the target count per group, launches all groups in parallel, accepts partial capacity and keeps retrying failed worker launches in the background.</li><li>It is the default for new clusters, or set <code>NodeProvisioningMode</code> to <code>Continuous</code>.</li><li>You can run several scaling requests at once, on different groups or the same one. Each creates a cluster operation you can track, with its own events.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">13.2</span><span class="m-title">Controller first</span><span class="m-sum">The controller group comes up first. Then login and worker nodes start in parallel.</span></summary>
+        <ul><li>The cluster is <code>InService</code> once one controller, and one login node if you have a login group, are up.</li><li>Workers that lack capacity keep retrying and join Slurm when they arrive.</li><li>If the controller hits a retryable error, HyperPod keeps replacing it. A non-retryable one, such as no capacity or a failed lifecycle script, marks the cluster <code>Failed</code> and you must fix it.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">13.3</span><span class="m-title">Requirements and limits</span><span class="m-sum">Slurm node types and partitions must come from <code>SlurmConfig</code> in the request, not the legacy file in S3.</span></summary>
+        <ul><li>Multi-head setups through the API-based topology are not supported yet, and neither is <code>SlurmConfigStrategy</code>. Passing any value is an API error.</li><li><code>slurm.conf</code> is always handled in merge mode. HyperPod adds its partition and node entries on top of your edits and changes nothing else.</li><li>Your edits stay, but nothing detects or resolves drift.</li><li>With the AMI-based setup you can leave out <code>LifeCycleConfig</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">13.4</span><span class="m-title">Billing per instance</span><span class="m-sum">Each instance is metered on its own, and costs add up under the cluster's ARN.</span></summary>
+        <ul><li>Billing starts when an instance launches and begins its lifecycle script, and stops when it starts terminating, for any reason.</li><li>If a lifecycle script fails, the launch is retried, and you pay for the time the script ran.</li><li>A launch that fails, for example for lack of capacity, is not charged.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">13.5</span><span class="m-title">MinCount</span><span class="m-sum"><code>MinInstanceCount</code> sets how many instances a group needs before it turns <code>InService</code>.</span></summary>
+        <ul><li>A new group stays <code>Creating</code>, or an updated one <code>Updating</code>, until it has that many. Scaling then continues to the target.</li><li>Meanwhile node adds, deletes and software updates are blocked, but you can still change the counts or delete.</li><li>If the minimum is not met in 3 hours, the group rolls back: a new group to 0 and 0, an existing one to its last <code>InService</code> counts. Unhealthy, then newest instances go first. Each change to MinCount restarts the 3 hours.</li><li>It is not a lasting floor. Counts can dip during replacements.</li><li>It ranges from 0, the default, to the instance count. Equal to the count gives all-or-nothing. Controller and login groups default to 1.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">13.6</span><span class="m-title">Logs</span><span class="m-sum">Everything goes to CloudWatch, under <code>/aws/sagemaker/Clusters/[ClusterName]/[ClusterID]</code>. Each <code>CreateCluster</code> call makes a new log group.</span></summary>
+        <ul><li>Each instance gets a <code>LifecycleConfig/[instance-group-name]/[instance-id]</code> stream with whatever its scripts wrote to <code>/var/log/provision/provisioning.log</code>. Custom scripts should log there too.</li><li>Markers such as <code>[SageMaker] Downloading lifecycle scripts</code> and <code>[SageMaker] The lifecycle scripts failed</code> show where a run stopped.</li><li>A failure message names the log group and stream. If many instances fail, it names only one, but every stream is in the group. The console has a View lifecycle script logs button.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">13.7</span><span class="m-title">Tags</span><span class="m-sum">Clusters can carry tags, like other AWS resources.</span></summary>
+        <ul><li>Add or edit them when you create or edit a cluster in the console, or in the <code>Tags</code> part of a create or update request.</li><li>The CLI has <code>add-tags</code>, <code>delete-tags</code> and <code>list-tags</code> on the cluster's ARN.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">13.8</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-scaling-slurm.html">Continuous provisioning</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-cluster-management-slurm.html">Cluster management</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="slurm-faq" data-stop data-c="#FFC777" data-icon="doc" data-title="FAQs" data-say="The FAQ collects the problems people hit most on Slurm clusters." data-say2="Missing logs, NCCL failures, drained nodes and memory limits are the usual ones." style="--c:#FFC777">
+    <div class="blog-head">
+      <h2>FAQs</h2>
+      <p>Answers to common Slurm problems: logs, NCCL, storage, reboots, memory and cleanup. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-faq-slurm.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">14.1</span><span class="m-title">Missing log groups</span><span class="m-sum">Agent and start-up logs go to the HyperPod platform account. Only your lifecycle script logs go to your CloudWatch.</span></summary>
+        <ul><li>The sample scripts write to <code>/var/log/provision/provisioning.log</code>, which the CloudWatch agent watches.</li><li>If your scripts log elsewhere, either write to that file, or change <code>file_path</code> in <code>/opt/aws/amazon-cloudwatch-agent/sagemaker_cwagent_config.json</code> and restart the agent.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">14.2</span><span class="m-title">Slurm files and Docker</span><span class="m-sum">The FAQ repeats which <code>slurm.conf</code> and <code>gres.conf</code> settings HyperPod manages, in the Lifecycle scripts branch above.</span></summary>
+        <ul><li>For Docker, use the setup scripts in the base lifecycle scripts, covered in the Running jobs branch.</li><li>The head node's root volume is usually a 100 GB EBS volume, so set Docker and Enroot to use the local NVMe store.</li><li>For EFA instances, use a security group that allows all traffic to and from itself.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">14.3</span><span class="m-title">NCCL jobs that fail</span><span class="m-sum">Linux sets <code>RemoveIPC=yes</code>, so <code>systemd</code> cleans up IPC resources when it thinks the user has logged out.</span></summary>
+        <ul><li>NCCL jobs under Slurm or mpirun create those resources in non-root sessions that may log out during the job.</li><li>Set <code>RemoveIPC=no</code> in <code>/etc/systemd/logind.conf</code>, and clean up at the Slurm level instead.</li><li>The FAQ gives a sample epilog script that removes the job user's shared memory, semaphores and <code>/dev/shm/nccl-*</code> files. Put it on shared storage, point <code>Epilog</code> at it in <code>slurm.conf</code>, make it executable, and run <code>scontrol reconfigure</code>.</li><li>The script comes with a warning to use it carefully, as it can delete the wrong things.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">14.4</span><span class="m-title">Monitoring, users and storage</span><span class="m-sum">For metrics, AWS recommends Amazon Managed Grafana and Amazon Managed Service for Prometheus.</span></summary>
+        <ul><li>To add users to a running cluster, use the user management extension.</li><li>Extra EBS storage per instance arrived on June 20, 2024. Older clusters cannot add it to existing groups, but can get it by patching and adding new groups.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">14.5</span><span class="m-title">Nodes DOWN or DRAINED after a reboot</span><span class="m-sum">Usually the node was rebooted with <code>sudo reboot</code> instead of through Slurm.</span></summary>
+        <ul><li>Reboot with <code>scontrol reboot nextstate=resume &lt;nodes&gt;</code>, so Slurm keeps control of the node state.</li><li>GPU instances such as P5 may not finish booting in Slurm's default 60 seconds. Raise <code>TimeToResume</code> in <code>slurm.conf</code> to 300 seconds.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">14.6</span><span class="m-title">Memory and cleanup</span><span class="m-sum">Nodes drained for out of memory need per-job memory limits with cgroups.</span></summary>
+        <ul><li>The FAQ sets <code>TaskPlugin=task/cgroup</code> in <code>slurm.conf</code> and limits RAM and swap in <code>cgroup.conf</code>. Note that the page on HyperPod's managed settings says auto-resume needs <code>TaskPlugin=task/none</code>.</li><li>Epilog scripts can also clear GPU memory, remove temp files and unmount file systems after a job, for jobs that crash or do not clean up.</li><li>They are limited when a node is not given to one job alone.</li><li>The FAQ links pages of the SageMaker HyperPod workshop for cgroups and epilogs. This site did not read them.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">14.7</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-faq-slurm.html">HyperPod FAQs</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <footer class="wrap" id="contact" data-stop data-c="#FFB3CF" data-icon="mail" data-title="End of the road" data-say="Thanks for making it this far. If any of this helped you, drop me a line at morteza.kiadi@gmail.com." data-say2="More of my work is on my about-me page.">
+    <div class="foot">
+      <div>
+        <h2>Let's talk</h2>
+        <p>If you're working on agents, LLM infrastructure or Kubernetes, I'd like to hear about it. Email is the best way to reach me: <a href="mailto:morteza.kiadi@gmail.com">morteza.kiadi@gmail.com</a>.</p>
+      </div>
+      <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+        <span class="note-title">More of my work</span>
+        <span class="note-body">AI research notes, Kubernetes deep dives and platform designs.</span>
+        <span class="note-cta">Visit my page</span>
+      </a>
+    </div>
+    <p class="fine">Morteza Kiadi, 2026. A summary in my own words of the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a> and three AWS workshops. The source for this site lives in the <a href="https://github.com/mortezakiadi/HyperPod">HyperPod repo</a>.</p>
+  </footer>
+</main>
+<div class="triplog off" aria-live="polite"><span class="face tl-face" aria-hidden="true"><img src="../assets/avatar.png" width="360" height="360" alt=""><img class="blink" src="../assets/avatar-blink.png" width="360" height="360" alt=""></span><span class="tl-num"></span><span class="tl-title"></span><span class="tl-body"></span></div>
+<script src="../assets/road.js"></script>
+<script>
+  // Open all and Close all buttons for each branch
+  document.querySelectorAll(".tree-tools").forEach(function (t) {
+    var list = t.nextElementSibling;
+    t.querySelector("[data-open]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = true; }); };
+    t.querySelector("[data-close]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = false; }); };
+  });
+</script>
+</body>
+</html>

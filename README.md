@@ -11,6 +11,7 @@ A plain-words summary of the [AWS SageMaker HyperPod documentation](https://docs
 | Topic | Docs pages | Workshop pages | What it covers |
 |---|---|---|---|
 | [Getting started and operations](getting-started/index.html) | 17 | 11 | Quickstart, prerequisites, IAM and encryption, then topology, cluster events, operations and AMIs. |
+| [Slurm clusters](slurm/index.html) | 62 | 0 | Creating and running Slurm clusters: lifecycle scripts, extensions, users, multiple head nodes, jobs, observability and resiliency. |
 
 ## How it is built
 
