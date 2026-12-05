@@ -12,6 +12,7 @@ A plain-words summary of the [AWS SageMaker HyperPod documentation](https://docs
 |---|---|---|---|
 | [Getting started and operations](getting-started/index.html) | 17 | 11 | Quickstart, prerequisites, IAM and encryption, then topology, cluster events, operations and AMIs. |
 | [Slurm clusters](slurm/index.html) | 62 | 0 | Creating and running Slurm clusters: lifecycle scripts, extensions, users, multiple head nodes, jobs, observability and resiliency. |
+| [EKS clusters](eks-clusters/index.html) | 36 | 21 | Creating and managing EKS-orchestrated clusters: setup, the console and CLI, custom AMIs, storage, labels, capacity and autoscaling. |
 
 ## How it is built
 

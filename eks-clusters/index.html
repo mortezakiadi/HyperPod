@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EKS clusters | SageMaker HyperPod</title>
+<meta name="description" content="EKS clusters: a plain-words summary of the AWS SageMaker HyperPod documentation and workshops.">
+<meta property="og:title" content="SageMaker HyperPod">
+<meta property="og:description" content="A plain-words summary of the AWS SageMaker HyperPod documentation and three AWS workshops, one page per topic.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<main>
+  <nav class="wrap menu" aria-label="Site">
+    <a href="../index.html">All topics</a>
+    <a href="https://mortezakiadi.github.io/aboutme/">About me</a>
+    <a href="https://github.com/mortezakiadi/HyperPod">Source on GitHub</a>
+    <a href="#contact">Contact me</a>
+  </nav>
+
+  <header class="wrap hero page-hero">
+    <div>
+      <a class="back" href="../index.html">&larr; Back to SageMaker HyperPod</a>
+      <h1>SageMaker HyperPod: EKS clusters</h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true">
+        <path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/>
+      </svg>
+      <p class="lede">A summary, in my own words, of what the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a> and the <a href="https://catalog.workshops.aws/workshops/4cadb467-53c4-4fec-8d59-eb837dc02dc3/en-US">Advanced model customization on Amazon SageMaker AI</a>, <a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US">SageMaker HyperPod EKS for AWS Hosted Events</a> and <a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US">SageMaker HyperPod EKS</a> workshops say about EKS clusters. The SageMaker HyperPod EKS workshop says it is no longer maintained, so where it and the docs differ, this page follows the docs. Each branch groups a few related pages and lists them at its end. Click a line to see the details.</p>
+    </div>
+  </header>
+
+  <section class="wrap blog" id="eks" data-stop data-c="#A6DCF7" data-icon="doc" data-title="EKS orchestration" data-say="With EKS orchestration, one EKS control plane drives the HyperPod worker nodes." data-say2="The rest of this page goes from preparing that EKS cluster to scaling the nodes under it." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>EKS orchestration</h2>
+      <p>What EKS orchestration adds to HyperPod, for the people who run the cluster and for the people who use it. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">1.1</span><span class="m-title">What it is</span><span class="m-sum">HyperPod runs long, resilient training on clusters that Amazon EKS orchestrates.</span></summary>
+        <ul><li>Training jobs can run without a break for weeks or months, because HyperPod checks for many hardware failures and recovers faulty nodes on its own.</li><li>Each EKS cluster, the control plane, pairs with exactly one HyperPod cluster, the worker nodes, inside a VPC.</li><li>Keep access to the Kubernetes API server endpoint to least privilege, and secure the network egress of the HyperPod cluster.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.2</span><span class="m-title">For cluster admins</span><span class="m-sum">Create resilient clusters, attach them to an EKS control plane, and change their size and software.</span></summary>
+        <ul><li>Admins add nodes, update software and delete clusters, and reach the instances with <code>kubectl</code> or SSM and SSH.</li><li>Resiliency covers basic and deep health checks, a health-monitoring agent and auto-resume for PyTorch jobs.</li><li>Observability comes from CloudWatch Container Insights, Amazon Managed Service for Prometheus and Amazon Managed Grafana.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.3</span><span class="m-title">For data scientists</span><span class="m-sum">Containers for training, and inference on the same EKS cluster.</span></summary>
+        <ul><li>Data scientists run containerized training workloads for foundation models on the cluster.</li><li>Kubeflow PyTorch jobs (<code>PyTorchJob</code>) get the job auto-resume feature.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.4</span><span class="m-title">Where the admin tasks live</span><span class="m-sum">The docs collect them in one managing section, for the console or the AWS CLI.</span></summary>
+        <ul><li>Its topics run from getting started, ENIs, Helm and RBAC to custom AMIs, the console, CloudFormation, the CLI, storage, EBS and labels.</li><li>Tiered checkpointing, task governance and usage reporting are in that section too. This site covers them on the Training on EKS and Task governance pages.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">1.5</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks.html">Amazon EKS orchestration</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate.html">Managing EKS clusters</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="eks-setup" data-stop data-c="#BDEBA3" data-icon="wrench" data-title="Before you create a cluster" data-say="A HyperPod cluster needs a running EKS cluster under it, set up the right way first." data-say2="Check the versions, the network, the roles and the Helm chart before you create anything." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>Before you create a cluster</h2>
+      <p>What the EKS cluster needs before HyperPod attaches to it: versions, networking, roles, the Helm chart and RBAC. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-prerequisites.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">2.1</span><span class="m-title">The EKS cluster comes first</span><span class="m-sum">You need a running EKS cluster with a VPC, set up with Helm.</span></summary>
+        <ul><li>In the SageMaker AI console you can create the EKS cluster from the HyperPod create page. With the AWS CLI, create the EKS cluster first.</li><li>HyperPod supports Kubernetes 1.31 to 1.37.</li><li>The EKS authentication mode must be <code>API</code> or <code>API_AND_CONFIG_MAP</code>.</li><li>Set up the HyperPod IAM roles from the general IAM guide. HyperPod nodes and EKS nodes need different roles.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.2</span><span class="m-title">Networking</span><span class="m-sum">The Amazon VPC CNI plugin is the only CNI HyperPod supports.</span></summary>
+        <ul><li>It must be version 1.18.3 or later, and <code>v1.23.3-eksbuild.1</code> or later for dynamic ENI attachment.</li><li>HyperPod clusters need private subnets.</li><li>To move nodes between two clusters, they must share a VPC and subnet. The VPC cannot change later, so plan for it.</li><li>By default only pods with <code>hostNetwork = true</code> reach the instance metadata service. Give other pods credentials with EKS Pod Identity or IRSA.</li><li>With an IPv6 EKS cluster in an IPv6-enabled VPC and subnets, the nodes can use IPv4 or IPv6.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.3</span><span class="m-title">Add-ons and storage</span><span class="m-sum">The usual EKS add-ons keep working, with one storage warning.</span></summary>
+        <ul><li>kube-proxy, CoreDNS, the VPC CNI, Pod Identity, the GuardDuty agent, the FSx and Mountpoint for S3 CSI drivers, the AWS Distro for OpenTelemetry and the CloudWatch Observability agent are all fine.</li><li>With the FSx CSI driver, HyperPod sets up EFA for FSx for Lustre on the nodes.</li><li>Do not install a CSI driver that manages local NVMe instance storage. The HyperPod AMI builds an LVM volume group, <code>vg.01</code>, on those disks at boot, and the two clash and cause I/O failures. Use the AMI's setup through <code>/opt/sagemaker</code> instead.</li><li>For more EBS volumes, use <code>InstanceStorageConfigs</code> per instance group, mounted for pods through the local path <code>/opt/sagemaker</code>, or the EBS CSI driver for volumes per pod.</li><li>In scheduling rules, use instance type labels with the <code>ml.</code> prefix, such as <code>ml.p5.48xlarge</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.4</span><span class="m-title">Resiliency considerations</span><span class="m-sum">Auto-recovery needs the health-monitoring agent, and works on accelerators only.</span></summary>
+        <ul><li>CPU instances do not get node auto-replacement.</li><li>Install the health-monitoring agent with Helm, or node auto-recovery does not work. The agent and the deep health check support GPU and Trainium instances.</li><li>During deep health checks, nodes carry the <code>NoSchedule</code> taint <code>sagemaker.amazonaws.com/node-health-status=Unschedulable</code>.</li><li>Instance groups with <code>DeepHealthChecks</code> on cannot take custom taints.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.5</span><span class="m-title">More pods per node</span><span class="m-sum">The VPC CNI attaches more ENIs to a node as it needs them. This works on EKS clusters only.</span></summary>
+        <ul><li>It calls the <code>AttachClusterNodeNetworkInterface</code> API, up to the limit of the instance type.</li><li>The limit is the number of ENIs times the IPv4 addresses per ENI minus one, plus two for host-network pods.</li><li>EKS also caps a node at 110 pods with 30 vCPUs or fewer, and 250 above that. For large types the cap, not the addresses, sets the number.</li><li>The getting-started page lists the limit per type, for example 51 for <code>ml.p5.48xlarge</code>, 198 for <code>ml.trn1.32xlarge</code> and 12 for <code>ml.t3.medium</code>.</li><li>Nodes that have not moved to the updated AMI keep the old limit of one ENI.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.6</span><span class="m-title">Turning on dynamic ENIs</span><span class="m-sum">Three steps: role permissions, new cluster software, and a newer VPC CNI add-on.</span></summary>
+        <ul><li>The instance group role needs <code>sagemaker:AttachClusterNodeNetworkInterface</code>, <code>ec2:AttachNetworkInterface</code> and <code>ec2:CreateNetworkInterfacePermission</code>.</li><li>Then update the cluster software to the latest AMI, or create a new cluster, and update the <code>vpc-cni</code> add-on.</li><li>It does not work in restricted instance groups, on Slurm clusters or with EFA ENIs. The ENI must be in your account, VPC and Availability Zone.</li><li>These ENIs are yours to manage. Detach one with the EC2 <code>DetachNetworkInterface</code> API and its attachment ID.</li><li>Types with many EFA cards, such as <code>ml.p5.48xlarge</code>, ml.p6 and ml.trn2, use many subnet addresses, and every ENI counts against the network interfaces per Region quota.</li><li>It is in every Region with HyperPod, at no extra charge.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.7</span><span class="m-title">The HyperPod Helm chart</span><span class="m-sum">A required step, unless the console or CloudFormation built the EKS cluster for you.</span></summary>
+        <ul><li>Without it, the HyperPod cluster may not work or may fail to create.</li><li>Get the chart from <code>helm_chart/HyperPodHelmChart</code> in the SageMaker HyperPod CLI repo, update its dependencies, do a dry run, then install it into <code>kube-system</code>.</li><li>It sets up Kueue for queueing, storage management, MLflow and Kubeflow. The <code>aws-hyperpod</code> namespace name cannot change.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.8</span><span class="m-title">What the chart installs</span><span class="m-sum">The parts the resiliency features need, plus device plugins.</span></summary>
+        <ul><li>The health-monitoring agent, in <code>aws-hyperpod</code>, for GPU instances and the Trainium and Inferentia types <code>trn1</code>, <code>trn1n</code> and <code>inf2</code>.</li><li>RBAC for the deep health check and for <code>job-auto-restart</code>, which restarts PyTorch training jobs. Each gets a ClusterRole, a service account and a binding.</li><li>The Kubeflow MPI Operator v0.5, in the <code>mpi-operator</code> namespace, for MPI workloads.</li><li>The NVIDIA device plugin for GPU types, the Neuron device plugin for Neuron types, and the EFA device plugin for types with EFA.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.9</span><span class="m-title">RBAC for data scientists</span><span class="m-sum">Scientists using the HyperPod CLI need Kubernetes RBAC set up by an admin.</span></summary>
+        <ul><li>Option 1 is the RBAC sub-chart in the Helm chart. Option 2 is writing the roles by hand.</li><li>By hand, a ClusterRole lets a group list pods and nodes. A Role in the <code>kubeflow</code> namespace lets another group create pods, read logs, exec, and manage PyTorch jobs, config maps and secrets.</li><li>Job auto-resume only works in <code>kubeflow</code> or in namespaces that start with <code>aws-hyperpod</code>.</li><li>Last, <code>aws eks create-access-entry</code> maps the scientists' IAM role to both groups.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">2.10</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-prerequisites.html">Getting started</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-dynamic-eni-attachment.html">Dynamic ENI attachment</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-install-packages-using-helm-chart.html">Installing packages</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-setup-rbac.html">Setting up role-based access control</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="eks-create" data-stop data-c="#FFB3CF" data-icon="cloud" data-title="Creating a cluster" data-say="You can create an EKS-orchestrated cluster in the console, with CloudFormation, or with Terraform." data-say2="The console can even build the EKS cluster and install the Helm chart for you." style="--c:#FFB3CF">
+    <div class="blog-head">
+      <h2>Creating a cluster</h2>
+      <p>The console wizard, CloudFormation stacks and Terraform modules that create a HyperPod cluster with EKS, and how to edit or delete it. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-console-ui.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">3.1</span><span class="m-title">Starting the console wizard</span><span class="m-sum">In the SageMaker AI console, open HyperPod Clusters, then Cluster Management, then Create HyperPod cluster, Orchestrated by Amazon EKS.</span></summary>
+        <ul><li>The wizard has two steps, Configure cluster essentials and Optional settings, and then a review page.</li><li>The cluster, its FSx for Lustre file system and its EBS volumes can cost money.</li><li>The cluster name has a default you can change, but it cannot change after creation.</li><li>The w3 workshop calls this the new console experience, with a quick setup path that makes the VPC, subnets, FSx storage and EKS cluster for you, and a custom path for teams that want to set every option.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.2</span><span class="m-title">Essentials: network and instance groups</span><span class="m-sum">By default HyperPod makes a new VPC. You can pick your own VPC instead, if SageMaker AI can already reach it.</span></summary>
+        <ul><li>Set the VPC's starting IPv4 address and the Availability Zones for the subnets, where your accelerated capacity is.</li><li>Pick security groups attached to the EKS cluster, or ones that the EKS cluster's security group lets in.</li><li>Add at least one instance group. Each can differ, so one cluster can mix instance types.</li><li>A group is Standard, the usual choice, or a Restricted Instance Group (RIG), a special environment for customizing foundation models such as Amazon Nova.</li><li>Each group has a capacity type (Flexible Training Plan, or On-Demand or Reserved), an instance type with enough quota and free IPs, a count and a target zone.</li><li>An extra EBS volume of 1 to 16384 GB, 500 GB by default, mounts at <code>/opt/sagemaker</code> on every instance. Types with MIG support can turn on a GPU partition profile.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.3</span><span class="m-title">Essentials: storage</span><span class="m-sum">Create an FSx for Lustre file system, reuse one, or skip it.</span></summary>
+        <ul><li>A new file system starts at 1,200 GiB. Throughput is set per TiB, and you can grow both later in the Amazon FSx console.</li><li>LZ4 turns on data compression, and the Lustre version shows the recommended value.</li><li>This step checks your quotas. If a count might go over one, you must acknowledge a warning to continue.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.4</span><span class="m-title">Optional settings</span><span class="m-sum">A workload profile turns on a recommended set of add-ons: All add-ons, Training, Inference or No add-ons.</span></summary>
+        <ul><li>Orchestration: create a new EKS cluster here or use one you have, and pick its Kubernetes version. The HyperPod subnet must be private, and a new EKS cluster must reach <code>Active</code>.</li><li>Operators default to the HyperPod Helm charts and add-ons. HyperPod with EKS needs them, because they make EKS its control plane.</li><li>You also pick the IAM role, the HyperPod training and inference operators, Karpenter autoscaling (needs a standard group), automatic instance recovery, the observability add-on, extra Helm charts, lifecycle scripts, task governance and tags.</li><li>With automatic recovery on, HyperPod labels a failed instance, tries a reboot, and replaces it if needed. The health monitoring agent and deep health checks come with every cluster.</li><li>The observability add-on needs an organization instance of IAM Identity Center in the Region.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.5</span><span class="m-title">Review and create</span><span class="m-sum">Fix any errors, then choose Create cluster or Download CloudFormation template parameters.</span></summary>
+        <ul><li>HyperPod uses CloudFormation to provision the cluster's resources either way.</li><li>If validation fails, the console takes you to the step and section with the error.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.6</span><span class="m-title">CloudFormation from the docs</span><span class="m-sum">You need the AWS CLI. Deploy with <code>aws cloudformation create-stack</code>.</span></summary>
+        <ul><li>Set up the cluster in the console, download the parameters file instead of submitting, edit it if you like, and run the stack with it.</li><li>If you choose Submit instead, you cannot deploy another cluster with that name until you delete the first.</li><li>Or take a template from the <code>sagemaker-hyperpod-cluster-setup</code> GitHub repo and run it with your own parameters.</li><li>When the template makes a new FSx for Lustre file system, <code>StorageCapacity</code> must be <code>1200</code>. To update an older stack with a larger file system, use the previous template.</li><li>Watch the stack in the CloudFormation console. Once the cluster is <code>InService</code>, you can log in to the nodes.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.7</span><span class="m-title">The w3 CloudFormation stacks</span><span class="m-sum">A main stack with nested stacks, each building one part of the environment.</span></summary>
+        <ul><li>The parts are the VPC, a private subnet for HyperPod's cross-account ENIs, a security group, the EKS cluster, an S3 bucket for lifecycle scripts, an S3 endpoint, a default lifecycle script, the IAM role, the Helm chart and the HyperPod cluster.</li><li>To reuse something you have, such as a VPC or EKS cluster, turn off that sub-stack and pass in its ID or name. With an existing EKS cluster, pass its security group so the stack can add the rules.</li><li>The security group allows FSx for Lustre traffic on TCP 988 and 1018 to 1023, traffic inside the group for EFA, and outbound internet.</li><li>The default Availability Zone ID, <code>usw2-az2</code>, only works in <code>us-west-2</code>. Change the stack name and <code>ResourceNamePrefix</code> to deploy it twice in one account and Region.</li><li>The workshop's default Kubernetes version is 1.30. The docs support 1.31 to 1.37, so follow the docs.</li><li>Afterwards, a <code>create_config.sh</code> script reads the stack outputs into environment variables for the later labs.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.8</span><span class="m-title">The w3 Terraform modules</span><span class="m-sum">The same parts as Terraform modules in one project, from the awsome-distributed-training repo.</span></summary>
+        <ul><li>Set a <code>create_*_module</code> variable to <code>false</code> and fill the matching <code>existing_*</code> value to reuse a resource. Overrides can go in a <code>custom.tfvars</code> file.</li><li>The EKS module also adds a small <code>t3.small</code> node group so CoreDNS can run.</li><li>Run <code>terraform init</code>, <code>plan</code> and <code>apply</code>, then a script writes the environment variables.</li><li>Whoever deploys the stack or modules gets an EKS access entry with <code>AmazonEKSClusterAdminPolicy</code>. Add more entries later in the EKS console or CLI.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.9</span><span class="m-title">What the w3 setup creates</span><span class="m-sum">The default network and the packages installed on the EKS cluster.</span></summary>
+        <ul><li>The VPC is <code>10.192.0.0/16</code> with two public and two private subnets. EKS puts its control plane ENIs in two small private subnets, and an extra <code>10.1.0.0/16</code> block holds the HyperPod subnet.</li><li>One security group lets EKS reach HyperPod across ENIs for orchestration.</li><li>A Lambda function (CloudFormation) or the Helm provider (Terraform) installs the health-monitoring agent, the NVIDIA, Neuron and EFA device plugins, the Kubeflow Training and MPI operators, and PriorityClasses.</li><li>The health-monitoring agent marks a GPU or Trainium node unhealthy when it sees faults such as a GPU failure, a kernel deadlock or a driver crash.</li><li>With the EFA plugin, a pod asks for <code>vpc.amazonaws.com/efa</code> like CPU or memory and gets an EFA interface without running privileged.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.10</span><span class="m-title">Creating the cluster by hand</span><span class="m-sum">The w3 workshop also shows the AWS CLI path, with a <code>cluster-config.json</code> file.</span></summary>
+        <ul><li>Install the Helm chart first, then write the config with the EKS cluster ARN under <code>Orchestrator.Eks</code>, the instance groups, the private subnets and <code>NodeRecovery</code>.</li><li>The full example has an accelerated group with deep health checks (<code>InstanceStress</code> and <code>InstanceConnectivity</code>) and a general purpose group for pods that do not need accelerators.</li><li>Add a <code>TrainingPlanArn</code> to a group to use training plan capacity.</li><li>Before you pick sizes, think about the labs you will run. The FSDP lab was checked on 8 <code>ml.g5.8xlarge</code> nodes, the Trainium lab on 1 or 2 trn1 nodes.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.11</span><span class="m-title">The w1 console run</span><span class="m-sum">The w1 workshop creates the cluster in the console with Custom setup.</span></summary>
+        <ul><li>It walks through networking and security, the operators to install, the cluster settings, and the review.</li><li>Then it connects from any machine with the AWS CLI and <code>kubectl</code>: read the EKS cluster ARN from <code>describe-cluster</code>, run <code>aws eks update-kubeconfig</code>, and check the context.</li><li>It adds an access entry for your own IAM identity with <code>AmazonEKSClusterAdminPolicy</code>, then lists services with <code>kubectl get svc</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.12</span><span class="m-title">Editing and deleting in the console</span><span class="m-sum">The Clusters list shows each cluster's ARN, status and creation time. The name opens its details.</span></summary>
+        <ul><li>If HyperPod made an FSx for Lustre file system, the details page shows it. View in FSx opens it to grow capacity or throughput.</li><li>Edit lets you change or add instance groups, delete groups, and change tags. A cluster must keep one group, and deleting a group ends its instances for good, so back up first.</li><li>To delete a cluster, check its details, choose Yes, delete cluster, and type <code>delete</code>.</li><li>If deletion fails because of task governance policies, delete those policies first.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">3.13</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-console-ui.html">Console</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-console-ui-create-cluster.html">Creating a cluster</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-console-ui-browse-view-edit.html">Browsing, viewing, and editing clusters</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-console-ui-delete-cluster.html">Deleting a cluster</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-getting-started-eks-console-create-cluster-cfn.html">CloudFormation</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/00-setup">Workshop: SageMaker HyperPod EKS, 0. Deploy Your HyperPod Cluster</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/00-setup/new-console-experience">Workshop: SageMaker HyperPod EKS, a. (Recommended) NEW Console Experience</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/00-setup/00-workshop-infra-cfn">Workshop: SageMaker HyperPod EKS, c. Using CloudFormation</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/00-setup/01-workshop-infra-tf">Workshop: SageMaker HyperPod EKS, d. Using Terraform</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/00-setup/02-additional-info">Workshop: SageMaker HyperPod EKS, e. Additional Information</a></li><li><a href="https://catalog.workshops.aws/workshops/4cadb467-53c4-4fec-8d59-eb837dc02dc3/en-US/03-hp-k8/00-setup">Workshop: Advanced model customization on Amazon SageMaker AI, Setup SageMaker HyperPod and Studio environments</a></li><li><a href="https://catalog.workshops.aws/workshops/4cadb467-53c4-4fec-8d59-eb837dc02dc3/en-US/03-hp-k8/00-setup/01-setup-hp-cluster">Workshop: Advanced model customization on Amazon SageMaker AI, 1. Setup SageMaker HyperPod with EKS cluster</a></li><li><a href="https://catalog.workshops.aws/workshops/4cadb467-53c4-4fec-8d59-eb837dc02dc3/en-US/03-hp-k8/00-setup/03-connect-cluster">Workshop: Advanced model customization on Amazon SageMaker AI, 3. Connect to Your HyperPod Cluster</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="eks-connect" data-stop data-c="#FFC777" data-icon="net" data-title="Checking and reaching the cluster" data-say="Once the cluster exists, check it in the consoles and make sure kubectl can reach it." data-say2="Then give your users access and learn to log in to a node when you need the host." style="--c:#FFC777">
+    <div class="blog-head">
+      <h2>Checking and reaching the cluster</h2>
+      <p>The workshop labs that check a new cluster in the consoles, connect kubectl and Helm, scale a group, log in to nodes and add users. <a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/01-cluster">Open the workshop page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">4.1</span><span class="m-title">Looking at the cluster in the consoles</span><span class="m-sum">The SageMaker HyperPod console shows the cluster's status, instances and groups, and lets you change it.</span></summary>
+        <ul><li>Open the cluster from the list to see its instances and instance groups. In w3, wait for <code>InService</code>, about 10 minutes.</li><li>The EKS console shows the compute nodes too. Its Access tab lists the entries for the HyperPod service-linked role, the HyperPod execution role and the role that created the EKS cluster.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.2</span><span class="m-title">Scaling up a group in w2</span><span class="m-sum">w2 is a hosted event, so the cluster comes ready with two instance groups.</span></summary>
+        <ul><li><code>general-purpose-worker-group</code> on <code>ml.c5.4xlarge</code> holds pods that need no GPU, which the workshop calls a best practice. <code>accelerated-worker-group-1</code> on <code>ml.g7.2xlarge</code> holds the GPUs.</li><li>The lab uses 2 <code>ml.g7.2xlarge</code> instances. They are already running, so you only read the scaling steps.</li><li>To scale a group: Edit on the Instances tab, select the group, Edit, set the quantity, then save and submit. The cluster goes back to <code>InService</code> after a few minutes.</li><li>If the general purpose group shows 0 instances, scale it to 1 this way first.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.3</span><span class="m-title">Checking kubectl and Helm</span><span class="m-sum">Point <code>kubectl</code> at the EKS cluster, then check that the Helm chart is in.</span></summary>
+        <ul><li><code>aws eks update-kubeconfig</code> writes the cluster's credentials and settings into <code>~/.kube/config</code>.</li><li><code>kubectl config current-context</code> should show the EKS cluster ARN, and <code>kubectl get svc</code> the <code>kubernetes</code> service.</li><li>In w3 a Lambda function already installed the HyperPod Helm chart. <code>helm list -n kube-system</code> should show the <code>hyperpod-dependencies</code> release as deployed.</li><li>In w2 you run these from the Code Editor terminal, where the access and the variables in <code>fsx-shared/env_vars</code> are already set. Elsewhere the commands fail.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.4</span><span class="m-title">Logging in to a node with SSM</span><span class="m-sum">Use Systems Manager when you need the host, not the container, such as a full disk or low-level GPU errors.</span></summary>
+        <ul><li>Build the target as <code>sagemaker-cluster:</code> plus the cluster ID, the instance group name and the instance ID. The ID comes from <code>describe-cluster</code>, the rest from <code>list-cluster-nodes</code>.</li><li><code>aws ssm start-session</code> logs you in as root. Switch to <code>ec2-user</code> with <code>sudo su</code>.</li><li>For SSH, add your public key on the node, then add a host entry locally whose <code>ProxyCommand</code> starts an SSM session. This lets you use any SSH client or the remote mode of an editor such as VS Code.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.5</span><span class="m-title">Adding users</span><span class="m-sum">Each person who needs the EKS cluster needs an EKS access entry.</span></summary>
+        <ul><li>The EKS console's Access tab lists the entries. <code>aws eks list-access-policies</code> lists the policies, from <code>AmazonEKSAdminPolicy</code> and <code>AmazonEKSClusterAdminPolicy</code> to the Edit and View policies.</li><li>You can add IAM users one by one in the console, or with a script that reads a list of names and creates an entry and a policy link for each.</li><li>The workshop recommends a shared IAM role instead, because roles give temporary credentials. You make a policy and a role once, and keep one access entry for it.</li><li>Each entry picks a policy and a scope, the whole cluster or one namespace.</li><li>Users assume the role with <code>aws sts assume-role</code> and set the returned keys as environment variables. The keys expire, so they may need to run it again.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">4.6</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/01-cluster">Workshop: SageMaker HyperPod EKS, 1. Cluster Configuration</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/01-cluster/04-console">Workshop: SageMaker HyperPod EKS, a. View the AWS Console</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/01-cluster/05-verification">Workshop: SageMaker HyperPod EKS, b. Verify Cluster Connection</a></li><li><a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US/01-cluster">Workshop: SageMaker HyperPod EKS for AWS Hosted Events, 1. Mission briefing: cluster configuration</a></li><li><a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US/01-cluster/04-console">Workshop: SageMaker HyperPod EKS for AWS Hosted Events, a. View the AWS console and scale up</a></li><li><a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US/01-cluster/05-verification">Workshop: SageMaker HyperPod EKS for AWS Hosted Events, b. Verify cluster connection</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/13-tips">Workshop: SageMaker HyperPod EKS, 13. Tips and Tricks</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/13-tips/01-ssm-login">Workshop: SageMaker HyperPod EKS, a. SSM Login</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/13-tips/07-add-users">Workshop: SageMaker HyperPod EKS, d. Add users to your EKS HyperPod cluster</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="eks-cli" data-stop data-c="#FFE873" data-icon="wrench" data-title="Managing a cluster with the AWS CLI" data-say="The AWS CLI does everything the console does, and a few things it cannot, like patching." data-say2="Each request is a JSON file you pass with the file:// prefix." style="--c:#FFE873">
+    <div class="blog-head">
+      <h2>Managing a cluster with the AWS CLI</h2>
+      <p>Creating, reading, updating, patching, scaling down, moving and deleting an EKS-orchestrated cluster with AWS CLI commands and JSON request files. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-cli-command.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">5.1</span><span class="m-title">Before you create with the CLI</span><span class="m-sum">You need a running EKS cluster with the HyperPod Helm chart installed.</span></summary>
+        <ul><li>An Amazon Nova HyperPod cluster needs a separate Helm chart.</li><li>Upload a lifecycle script to S3, for example the sample <code>on_create.sh</code> from the awsome-distributed-training repo. With only the managed <code>AmazonSageMakerClusterInstanceRolePolicy</code>, the cluster reaches only buckets that start with <code>sagemaker-</code>.</li><li>A restricted instance group needs no lifecycle script. Instead you run <code>install_rig_dependencies.sh</code>, after enabling the CNI and CoreDNS add-ons and installing the standard Helm chart.</li><li>That script gives RIG nodes their own <code>aws-node</code> DaemonSet, runs CoreDNS as a DaemonSet, and makes the training operators and EFA tolerate the RIG worker taint.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.2</span><span class="m-title">The CreateCluster request</span><span class="m-sum">A JSON file with the cluster name, instance groups, VPC, tags, the EKS orchestrator and node recovery.</span></summary>
+        <ul><li>Put the HyperPod cluster in the same VPC as the EKS cluster. Its subnets, which must be private, and security groups must reach the EKS API server endpoint.</li><li>You can have up to 20 instance groups. <code>Orchestrator.Eks.ClusterArn</code> names the EKS cluster.</li><li><code>OnStartDeepHealthChecks</code> with <code>InstanceStress</code> and <code>InstanceConnectivity</code> turns on deep health checks. <code>NodeRecovery</code> set to <code>Automatic</code> lets HyperPod reboot or replace nodes the agent flags.</li><li><code>KubernetesConfig.Labels</code> puts labels on the nodes. The <code>nvidia.com/mig.config</code> label, such as <code>all-3g.40gb</code>, turns on MIG partitions.</li><li>Run <code>aws sagemaker create-cluster --cli-input-json</code> with <code>file://</code> before the full path, or you get a parsing error. It returns the new cluster's ARN.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.3</span><span class="m-title">Flexible instance groups</span><span class="m-sum"><code>InstanceRequirements</code> lists several instance types for one group, instead of one <code>InstanceType</code>.</span></summary>
+        <ul><li>Use one or the other, never both.</li><li>The list is in priority order. HyperPod tries the first type and falls back to the next when capacity runs out. Up to 20 types, with no repeats.</li><li>Flexible groups need continuous provisioning.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.4</span><span class="m-title">RIGs and capacity reservations</span><span class="m-sum">Two warnings from the create page.</span></summary>
+        <ul><li><code>update-cluster</code> can remove a RIG. Scaling a RIG to 0 keeps its FSx for Lustre file system. Only removing the RIG deletes it.</li><li>Removing a RIG leaves the artifacts in the service-managed S3 bucket. Wait at least 30 minutes after a job ends so FSx can finish syncing to S3.</li><li>With an onboarded On-Demand Capacity Reservation, set <code>OverrideVpcConfig</code> to a subnet in the reservation's AZ ID. Check it first, or you may pay for both the reservation and On-Demand capacity.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.5</span><span class="m-title">Reading cluster details</span><span class="m-sum">Four read commands.</span></summary>
+        <ul><li><code>describe-cluster</code> shows the status, by name or ARN, and the failure messages of other HyperPod calls.</li><li><code>list-cluster-nodes</code> gives the <code>InstanceId</code> values you need for <code>aws ssm</code>. <code>describe-cluster-node</code> gives one node's details.</li><li><code>list-clusters</code> lists every cluster in the account, with filters.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.6</span><span class="m-title">Updating a cluster</span><span class="m-sum"><code>update-cluster</code> changes instance groups, or adds new ones.</span></summary>
+        <ul><li>The EKS cluster a HyperPod cluster uses cannot change after creation.</li><li>While deep health checks run, the update may fail with an error saying they are in progress. Wait for them to finish.</li><li>For an existing group, keep its instance type, IAM role and threads per core. Change its count, up or down to 0, and its lifecycle script and path.</li><li>A new group needs a new name, a count of at least 1, and any role and allowed threads per core.</li><li>A flexible group can add or drop types in its list, but not a type that still has running nodes. A group cannot switch between one type and a list.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.7</span><span class="m-title">Patching the software</span><span class="m-sum"><code>update-cluster-software</code> brings the nodes to the latest HyperPod DLAMI for your EKS version, then runs your lifecycle scripts again.</span></summary>
+        <ul><li>HyperPod does not drain or move pods first. Check for running jobs, and stop workloads before you patch.</li><li>The root volume is replaced, so back up its data to S3 or FSx for Lustre.</li><li>All nodes are down during patching and show as <code>NotReady</code> in <code>kubectl get node</code>. If patching fails, <code>DescribeCluster</code> says why.</li><li>Upgrading EKS does not upgrade the HyperPod nodes. Patch them afterwards, and keep them no more than one version behind.</li><li>In a flexible group, rolling updates spread each type over the batches. With 10 P5 and 90 G6 and a 10% batch, each batch has 1 P5 and 9 G6.</li><li>Patching is API only, not in the console. AWS ships new DLAMIs often and recommends always updating.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.8</span><span class="m-title">Logging in to a node</span><span class="m-sum">Use <code>aws ssm start-session</code> with the node's host name.</span></summary>
+        <ul><li>The name is <code>sagemaker-cluster:</code>, the cluster ID, an underscore, the instance group name, a dash and the instance ID.</li><li>Get the IDs from the console or from <code>describe-cluster</code> and <code>list-cluster-nodes</code>. Set up Systems Manager first if you have not.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.9</span><span class="m-title">Scaling down</span><span class="m-sum">Lower a group's count, delete whole groups, or remove named nodes.</span></summary>
+        <ul><li><code>UpdateCluster</code> with a smaller count removes random instances. In a flexible group, it removes the lowest-priority types first.</li><li>A group at 0 still exists and can scale back up. To delete a group, list it in <code>InstanceGroupsToDelete</code> and leave it out of <code>InstanceGroups</code>. A cluster must keep one group, and this cannot be undone.</li><li><code>BatchDeleteClusterNodes</code> removes the nodes you name, at most 99 per call. It returns 200 if some or all succeed, with <code>Failed</code> and <code>Successful</code> lists, and 400 if all fail.</li><li>Back up first. On an existing cluster, patch it with <code>UpdateClusterSoftware</code> before you call these APIs.</li><li>On-demand billing stops after a scale-down. For reserved instances, ask your account team. The freed reserved capacity can grow another HyperPod cluster.</li><li>With continuous provisioning, you can move nodes to another group instead of removing them.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.10</span><span class="m-title">Moving nodes</span><span class="m-sum"><code>MoveClusterNodes</code> shifts running nodes to another group or cluster in one call, without releasing them.</span></summary>
+        <ul><li>The capacity is ready much sooner, and it keeps its training plan, reservation, On-Demand or Spot type. For example, move GPUs from training to inference by day and back at night.</li><li>It needs EKS clusters with continuous provisioning, in one account and Region, both <code>InService</code>. No Slurm, no RIGs, and no customer managed KMS keys on either group.</li><li>Both groups need the same subnet, capacity, root volume size and allowed instance type, and the same MIG label, EFA type and threads per core if used. Security groups and Kubernetes versions can differ.</li><li>The caller needs <code>MoveClusterNodesFrom</code> and <code>BatchDeleteClusterNodes</code> on the source, <code>MoveClusterNodesTo</code> and <code>BatchAddClusterNodes</code> on the target, and <code>eks:DescribeCluster</code> on both EKS clusters. The target's execution role needs <code>ec2:ModifyNetworkInterfaceAttribute</code>.</li><li>Patch the target group first. If it has custom taints and no nodes yet, the NVIDIA and EFA device plugins must tolerate them, or the moved node shows zero GPUs.</li><li>There is no extra charge, and the instance is billed on the target cluster afterwards.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.11</span><span class="m-title">How a move runs</span><span class="m-sum">Pick nodes by count, by instance ID or by logical ID, 1 to 50 per call.</span></summary>
+        <ul><li>By count, HyperPod rejects the whole call if too few nodes qualify. By ID, the ones that qualify move and the rest come back in <code>Failed</code> with a reason.</li><li>Pass your own <code>--client-token</code> to retry safely. HyperPod returns the first answer for at least eight hours.</li><li>Accepted is not finished. Each node goes from <code>DetachInProgress</code> on the source to <code>AttachInProgress</code> and then <code>Running</code> on the target. Follow it with <code>describe-cluster-node</code> or cluster events.</li><li>The root and <code>/opt/sagemaker</code> EBS volumes are replaced and memory is cleared, but local NVMe data stays, so caches stay warm. A node with an EBS volume you attached cannot move.</li><li>The node keeps its instance ID, IPs and reservation, takes the target group's AMI, role, labels and taints, runs its lifecycle scripts, and gets a new SSM name. Health checks do not rerun, so start one with <code>StartClusterHealthCheck</code>.</li><li>To stop a move, delete the node on whichever cluster lists it. To undo, move it back. Common errors include <code>NodeIdInUse</code> and <code>NodeInstanceTypeMismatch</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.12</span><span class="m-title">Deleting a cluster</span><span class="m-sum"><code>delete-cluster</code> removes the HyperPod resources only.</span></summary>
+        <ul><li>The EKS cluster, Pod identities, FSx volumes, add-ons and your EKS setup stay. Clean them up yourself.</li><li>Delete the HyperPod resources first and the EKS ones after, or some may linger.</li><li>HyperPod does not drain pods first, so check for running jobs.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">5.13</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-cli-command.html">AWS CLI</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-cli-command-create-cluster.html">Creating a cluster</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-cli-command-cluster-details.html">Retrieving cluster details</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-cli-command-update-cluster.html">Updating cluster configuration</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-cli-command-update-cluster-software.html">Updating platform software</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-access-through-terminal.html">Accessing cluster nodes</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-scale-down.html">Scaling down a cluster</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-eks-move-nodes.html">Move nodes</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-cli-command-delete-cluster.html">Deleting a cluster</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="eks-custom-ami" data-stop data-c="#A6DCF7" data-icon="blueprint" data-title="Custom AMIs" data-say="A custom AMI bakes your own software into the node image, on top of a HyperPod base AMI." data-say2="Then you set it as the ImageId when you create, patch or grow the cluster." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>Custom AMIs</h2>
+      <p>Why and how to build your own AMI from a public HyperPod base image, and how to use it when you create, patch or scale a cluster. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-custom-ami-support.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">6.1</span><span class="m-title">Why a custom AMI</span><span class="m-sum">Start from a public HyperPod AMI and add your own software stack, drivers, dependencies and security agents.</span></summary>
+        <ul><li>It saves the bootstrapping you would otherwise do with lifecycle scripts after launch.</li><li>It keeps environments the same across stages, starts nodes faster, and gives you full control of the runtime while keeping HyperPod's tuned base.</li><li>Security teams can harden images from the public base, and platform teams pass them to the HyperPod APIs, which check the image and keep old workflows working.</li><li>Release notes for the public AMIs are in the public AMI release pages for EKS and for Slurm.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.2</span><span class="m-title">Finding a base AMI</span><span class="m-sum">HyperPod AMIs are public in every account.</span></summary>
+        <ul><li>In the EC2 console, open AMIs, choose Public images, filter on owner alias <code>amazon</code>, and look for names starting with HyperPod EKS or HyperPod Slurm.</li><li>Or read the latest ID from a public SSM parameter, such as <code>/aws/service/sagemaker-hyperpod/ami/x86_64/eks-1.36-amazon-linux-2023/latest/ami-id</code>. Change the version or the Slurm base OS in the name as needed.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.3</span><span class="m-title">Building the image</span><span class="m-sum">Any normal way of making an AMI works. HyperPod does not prefer one.</span></summary>
+        <ul><li>Launch an instance from the base AMI, customize it and create an image in the console, or use <code>aws ec2 create-image</code>.</li><li>HashiCorp Packer and EC2 Image Builder also work.</li><li>To encrypt with your own KMS key, set the key in the image recipe or when you create the image, and encrypt the cluster's EBS root volume with the same key.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.4</span><span class="m-title">Permissions for admins</span><span class="m-sum">Admins need the HyperPod core APIs, a few EKS and EC2 calls, and rights to share the AMI.</span></summary>
+        <ul><li>The example policy allows <code>iam:PassRole</code> on the execution role, the cluster APIs, the EKS access entry calls, and <code>ec2:DescribeImages</code> and <code>ec2:DescribeSnapshots</code>.</li><li>Sharing uses <code>ec2:ModifyImageAttribute</code> and <code>ec2:ModifySnapshotAttribute</code>. Scope it down with a tag, such as only AMIs tagged <code>AllowSharing</code> = <code>true</code>.</li><li>For an encrypted custom AMI, the KMS key needs the permissions on the HyperPod KMS page.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.5</span><span class="m-title">Using it in a cluster</span><span class="m-sum">Set the custom AMI as <code>ImageId</code> on an instance group.</span></summary>
+        <ul><li>The create examples use EKS with <code>--node-provisioning-mode Continuous</code>. For Slurm, only the orchestrator changes.</li><li>You can set different KMS keys for the root volume and the extra volume. Without a key there, an AWS owned key encrypts them. With two keys, both need the key policies.</li><li><code>update-cluster-software</code> with <code>--image-id</code> moves groups to the custom AMI. If you name no group, every group gets it.</li><li>On Slurm, you cannot patch from the default AMI to a custom one. Set it at creation or in a new group instead. Patching between two custom AMIs works.</li><li><code>update-cluster</code> with <code>ImageId</code> scales up a group or adds new groups that use the AMI.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">6.6</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-custom-ami-support.html">Custom AMIs</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-custom-ami-how-to.html">Build a custom AMI</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-custom-ami-cluster-management.html">Custom AMI cluster management</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="eks-storage" data-stop data-c="#BDEBA3" data-icon="db" data-title="Storage" data-say="Training needs a place for big datasets and for checkpoints that survive a failure." data-say2="FSx for Lustre, S3 through Mountpoint, and EBS volumes all plug in through CSI drivers." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>Storage</h2>
+      <p>Storage for datasets and checkpoints on an EKS cluster: FSx for Lustre with EFA, the EBS CSI driver, and the workshop labs for FSx, S3 links and Mountpoint for S3. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-setup-storage.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">7.1</span><span class="m-title">Why storage matters</span><span class="m-sum">Admins set up storage so scientists can read data and save checkpoints.</span></summary>
+        <ul><li>Jobs name where their data lives, such as an S3 bucket or a Kubernetes persistent volume, and fast access avoids I/O bottlenecks.</li><li>Checkpoints let a long job resume from a saved point after a failure, instead of from the start. Keep them on storage with redundancy.</li><li>The docs page points to the FSx for Lustre and Mountpoint for S3 labs of the w3 workshop, summarised below.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.2</span><span class="m-title">EFA for FSx for Lustre</span><span class="m-sum">With the FSx for Lustre CSI driver, HyperPod sets up EFA for the Lustre client on each node, so file traffic skips TCP.</span></summary>
+        <ul><li>You change no lifecycle script, no cluster request and no persistent volume. It needs AMIs released after November 1, 2026.</li><li>At boot, before joining EKS, HyperPod checks for an EFA device and a supported OS, and sets it up on every node, whether or not a pod mounts FSx.</li><li>It does not know which file system you will mount, so it does not check it. If setup fails, a warning event is raised and the node still joins.</li><li>For it to work: install the FSx CSI driver as an EKS add-on, create the file system with EFA on and in the node's zone, use an instance type with EFA, and let the security groups pass all traffic both ways.</li><li>If your lifecycle scripts already set up EFA for FSx, HyperPod sees it and skips its own setup.</li><li>On the node, <code>lnetctl</code> and <code>lctl list_nids</code> show the EFA network. The <code>efa</code> send counter grows much faster than <code>tcp</code> during a big transfer.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.3</span><span class="m-title">An EFA file system from the console</span><span class="m-sum">Custom setup can create a new FSx for Lustre file system with Enable EFA selected.</span></summary>
+        <ul><li>Throughput then starts at 1,000 MB/s/TiB. On EKS, capacity is fixed at the minimum for the chosen throughput, from 38.4 TB at 125 MB/s/TiB down to 4.8 TB at 1,000 MB/s/TiB.</li><li>EFA and throughput cannot change later. The option is missing in Regions without Persistent 2 file systems.</li><li>The file system goes in the zone of the first instance group, so groups that mount it should be there too.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.4</span><span class="m-title">The EBS CSI driver</span><span class="m-sum">It creates, attaches and manages EBS volumes for pods on HyperPod EKS clusters.</span></summary>
+        <ul><li>It supports static and dynamic provisioning, resizing without stopping work, snapshots, raw block volumes, and changing type, IOPS or throughput.</li><li>Uses for training: datasets that outlive pod restarts, checkpoints, and shared artifacts. For inference: model storage, container caches and logs.</li><li>Install driver v1.47.0. Its own IAM role, not the cluster role, also needs <code>sagemaker:AttachClusterNodeVolume</code>, <code>sagemaker:DetachClusterNodeVolume</code> and <code>eks:DescribeCluster</code>.</li><li>Or call the <code>AttachClusterNodeVolume</code> and <code>DetachClusterNodeVolume</code> APIs yourself, with the volume and cluster in one account, then mount the volume on the node. Customer managed KMS keys need extra key permissions.</li><li>A node with an EBS volume you attached cannot be moved until you detach it.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.5</span><span class="m-title">Local NVMe storage</span><span class="m-sum">The HyperPod AMI already joins all NVMe drives into one LVM group, <code>vg.01</code>, at <code>/opt/sagemaker</code>.</span></summary>
+        <ul><li>Do not add a CSI driver for local NVMe. It clashes with <code>vg.01</code> and causes I/O errors, mount failures and broken device state that survives reboots and replacements.</li><li>If you already did: uninstall the add-on first, then replace the affected nodes, about three at a time, and check that the storage is back.</li><li>Network-backed drivers for EBS, FSx, EFS and Mountpoint for S3 are not affected.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.6</span><span class="m-title">The w3 FSx for Lustre lab</span><span class="m-sum">Install the FSx CSI driver, then create a file system from a claim or use one you have.</span></summary>
+        <ul><li>The lab authenticates the driver with IRSA: an OIDC provider for the cluster, a service account with a mapped role, then the driver from its Helm chart. The docs above install it as an EKS add-on instead.</li><li>Keep the file system in the same Region and zone as the nodes, or I/O is slower and network costs rise.</li><li>Dynamic provisioning: a StorageClass using <code>fsx.csi.aws.com</code> with the HyperPod subnet and security group, <code>PERSISTENT_2</code>, 250 MB/s/TiB, LZ4 and Lustre 2.15, then a 1200Gi claim. It can stay <code>Pending</code> about 10 minutes before <code>Bound</code>.</li><li>Static provisioning: deploy a file system with a CloudFormation stack, or point a StorageClass, volume and claim at an existing one in the nodes' subnet.</li><li>A test pod mounts the claim at <code>/data</code> and writes to it.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.7</span><span class="m-title">Linking FSx to S3 in w3</span><span class="m-sum">A data repository association (DRA) links a file system folder to an S3 bucket or prefix.</span></summary>
+        <ul><li>A file system can have up to 8 DRAs. Up to 8 requests can wait, but only one runs at a time.</li><li>Each DRA needs its own folder and its own bucket or prefix. The paths map one to one.</li><li>In the FSx console the lab links <code>/fsx</code> to the workshop bucket and imports metadata. Import and export policies keep both sides up to date.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.8</span><span class="m-title">Mountpoint for S3 in w3</span><span class="m-sum">The Mountpoint for S3 CSI driver shows a bucket as a volume, so apps read S3 as files without code changes.</span></summary>
+        <ul><li>It supports static provisioning only. It cannot create buckets.</li><li>Keep the bucket in the nodes' Region, and zone for S3 Express One Zone.</li><li>The lab makes an S3 access policy, a role for the driver's service account, and installs the <code>aws-mountpoint-s3-csi-driver</code> add-on.</li><li>Then a persistent volume names the bucket, a claim binds to it, and a pod mounts it at <code>/data</code>.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">7.9</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-setup-storage.html">Configuring storage for clusters</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-ebs.html">Using the Amazon EBS CSI driver</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/01-cluster/06-fsx-for-lustre">Workshop: SageMaker HyperPod EKS, b. Set Up an FSx for Lustre File System</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/01-cluster/07-dra">Workshop: SageMaker HyperPod EKS, h. Setup Amazon S3 Data Repository Association [OPTIONAL]</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/01-cluster/09-s3-mountpoint">Workshop: SageMaker HyperPod EKS, c. Set Up a Mountpoint for Amazon S3</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="eks-labels" data-stop data-c="#FFB3CF" data-icon="helm" data-title="Custom labels and taints" data-say="Labels and taints decide which pods may land on which nodes." data-say2="HyperPod sets them per instance group and keeps every node in line." style="--c:#FFB3CF">
+    <div class="blog-head">
+      <h2>Custom labels and taints</h2>
+      <p>Setting your own Kubernetes labels and taints on every node of an instance group, and checking that they have been applied. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-custom-labels-and-taints.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">8.1</span><span class="m-title">What they are for</span><span class="m-sum">Labels are key-value tags for picking nodes. Taints push away pods that lack a matching toleration.</span></summary>
+        <ul><li>Together they isolate workloads and place them by hardware.</li><li>A common use is a taint on GPU nodes, so system pods and other minor work do not use the expensive capacity.</li><li>Another is to reuse the labels your existing tools and node affinity rules already expect.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.2</span><span class="m-title">Setting them</span><span class="m-sum">Put them in <code>KubernetesConfig</code> on an instance group, in <code>CreateCluster</code> or <code>UpdateCluster</code>.</span></summary>
+        <ul><li>They apply to every node in the group and stay for the life of the cluster.</li><li>The setting is declarative. You give the full set you want, and HyperPod brings the nodes in line.</li><li>To add or change one, send it with all the others you want to keep. To remove one, leave it out.</li><li>The example puts labels such as <code>team=ml-training</code> and <code>gpu-type=a100</code>, and a <code>NoSchedule</code> and a <code>NoExecute</code> taint, on a group of <code>ml.p4d.24xlarge</code> nodes.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.3</span><span class="m-title">Checking progress</span><span class="m-sum"><code>DescribeCluster</code> shows current and desired labels and taints per group.</span></summary>
+        <ul><li>When current equals desired, every node in the group has them. Until then the change is still rolling out.</li><li><code>DescribeClusterNode</code> shows the same for one node, which helps when a node does not pick them up.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.4</span><span class="m-title">Rules to keep</span><span class="m-sum">Some prefixes belong to the system.</span></summary>
+        <ul><li>Do not use <code>kubernetes.io/</code>, <code>k8s.io/</code>, <code>sagemaker.amazonaws.com/</code>, <code>eks.amazonaws.com/</code>, <code>k8s.aws/</code> or <code>karpenter.sh/</code>.</li><li>A node moved to another group takes that group's labels and taints and drops its old ones.</li><li>If the target group has custom taints but no nodes yet, the NVIDIA and EFA device plugins must tolerate them, or the moved node shows zero GPUs.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">8.5</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-custom-labels-and-taints.html">Custom Kubernetes labels and taints</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="eks-capacity" data-stop data-c="#FFC777" data-icon="nodes" data-title="Spot, UltraServers and continuous provisioning" data-say="Spot saves money, UltraServers give huge GPU fabrics, and continuous provisioning keeps scaling going." data-say2="All three change how capacity arrives, so they sit together here." style="--c:#FFC777">
+    <div class="blog-head">
+      <h2>Spot, UltraServers and continuous provisioning</h2>
+      <p>Cheaper Spot capacity, NVL72 UltraServers, and the continuous provisioning mode that lets a cluster grow in the background. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-spot.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">9.1</span><span class="m-title">Spot instances</span><span class="m-sum">Spot can save up to 90% over On-Demand, for work that copes with interruptions.</span></summary>
+        <ul><li>Good fits are batch inference and training, hyperparameter tuning and experiments, where start and end times can move.</li><li>Spot works with continuous provisioning by default, which keeps retrying in the background until the group reaches its size. It also works with Karpenter autoscaling.</li><li>Supply depends on EC2 and varies by Region and type. Check quotas, and use Spot placement scores or the Spot Instance Advisor to pick zones with better odds.</li><li>Ask for Spot with <code>CapacityRequirements</code> set to Spot on an instance group, in the CLI, the console (Custom setup, continuous provisioning, capacity type Spot) or CloudFormation. It cannot change once the group exists.</li><li><code>describe-cluster-node</code> shows each node's <code>CapacityType</code>. Cost Explorer shows the bill.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.2</span><span class="m-title">Spot with Karpenter</span><span class="m-sum">Karpenter tries Spot groups first and falls back to On-Demand groups you list.</span></summary>
+        <ul><li>The cluster needs a role that the HyperPod service can assume, with <code>BatchAddClusterNodes</code> and <code>BatchDeleteClusterNodes</code>, and autoscaling turned on with Karpenter.</li><li>Make Spot groups in several zones, with count 0, plus an On-Demand group for fallback. A <code>HyperpodNodeClass</code> lists them, and a NodePool points at it.</li><li>It orders the choices by the Spot placement score of each subnet's zone.</li><li>Set <code>consolidateAfter</code> above 0, up to 2 minutes, so pods have time to checkpoint before they are evicted.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.3</span><span class="m-title">When Spot is taken back</span><span class="m-sum">EC2 usually gives a 2-minute notice, but not always.</span></summary>
+        <ul><li>With notice, HyperPod taints the node, evicts the pods within their grace period, and starts replacement capacity. Without notice, it only replaces the node.</li><li>A plain group keeps retrying in the same group until capacity comes back. With Karpenter, it falls back to other groups in the node class, and to On-Demand if you allow it.</li><li>Kubernetes then reschedules the evicted pods on healthy nodes.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.4</span><span class="m-title">UltraServers</span><span class="m-sum">Built on NVIDIA GB200 NVL72: NVLink joins 18 GB200 instances across two racks, 72 B200 GPUs in all.</span></summary>
+        <ul><li>The NVLink fabric gives workloads more usable GPU capacity and memory than separate instances. NVIDIA IMEX sets up the secure links, and HyperPod hides that setup.</li><li>HyperPod labels each node with its physical place and capacity block, for topology-aware scheduling across NVL72 domains.</li><li>Choose an UltraServer for the instance group when you create the cluster, then install the NVIDIA device plugin v0.17.2, node feature discovery v0.17.3 and GPU feature discovery.</li><li>The example makes a <code>ComputeDomain</code> and a pod pinned to one UltraServer ID that gets an IMEX channel for NCCL, then checks the logs and cleans up.</li><li>The AMI health agent finds GPU errors in kernel logs and can fix them or replace bad nodes.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.5</span><span class="m-title">Continuous provisioning</span><span class="m-sum">The cluster keeps a target count per group and works toward it, instead of handling one request at a time.</span></summary>
+        <ul><li>It records the target, launches instances, tracks each attempt and retries failures. It is the default for new clusters, or set <code>--node-provisioning-mode Continuous</code>.</li><li>You can scale several groups at once, and send more requests to the same group, without waiting.</li><li>It adds cluster events, and each scaling request creates a cluster operation you can follow with <code>list-cluster-operations</code>.</li><li>To shift running nodes between groups, use <code>MoveClusterNodes</code> rather than scaling one down and another up.</li><li>Node statuses include <code>Running</code>, <code>Failure</code> (it retries with a new instance), <code>Pending</code>, <code>ShuttingDown</code>, <code>SystemUpdating</code> and <code>DeepHealthCheckInProgress</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.6</span><span class="m-title">Billing per instance</span><span class="m-sum">Each instance is billed on its own.</span></summary>
+        <ul><li>Billing starts when its lifecycle script starts and stops when it begins terminating.</li><li>If the lifecycle script fails, the retry is charged for the time the script ran. A launch that fails for lack of capacity costs nothing.</li><li>Costs are added up under the cluster's ARN.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.7</span><span class="m-title">A minimum count</span><span class="m-sum"><code>MinInstanceCount</code> holds a group back until that many instances are ready.</span></summary>
+        <ul><li>A new group stays <code>Creating</code>, and an updated one <code>Updating</code>, until it has the minimum. It keeps adding instances up to the target after that.</li><li>Meanwhile, scaling, patching and moves are blocked, but you can fix the counts or delete.</li><li>If the minimum is not met in 3 hours, it rolls back: to 0 for a new group, or to the last <code>InService</code> counts. The clock restarts with each change.</li><li>It is not a lasting floor, since counts can dip during replacements. 0 is the default, and the full count means all or nothing.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.8</span><span class="m-title">Flexible groups and Karpenter</span><span class="m-sum">One group can list several instance types in priority order.</span></summary>
+        <ul><li>HyperPod tries the first type, falls back to the next, and removes the lowest-priority type first when it scales down.</li><li><code>BatchAddClusterNodes</code> can add nodes of a chosen type in a chosen zone, and <code>DescribeCluster</code> breaks the group down by type.</li><li>With Karpenter, it reads the group's types and picks a type and zone from the pod needs and price, not from the list order.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">9.9</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-spot.html">Spot instances</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-ultraserver.html">UltraServers</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-scaling-eks.html">Continuous provisioning</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="eks-autoscaling" data-stop data-c="#FFE873" data-icon="nodes" data-title="Autoscaling with Karpenter" data-say="HyperPod runs Karpenter for you, so nodes appear when pods wait and go away when they are idle." data-say2="You give it empty instance groups, a NodeClass and a NodePool." style="--c:#FFE873">
+    <div class="blog-head">
+      <h2>Autoscaling with Karpenter</h2>
+      <p>HyperPod's managed Karpenter: what it gives you, the role and cluster settings it needs, and the NodeClass, NodePool and test workloads. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-autoscaling.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">10.1</span><span class="m-title">Managed Karpenter</span><span class="m-sum">Karpenter is an open-source node lifecycle manager built by AWS. HyperPod installs, updates and runs it for you.</span></summary>
+        <ul><li>It watches pending pods and adds On-Demand capacity just in time, and can scale down to zero nodes.</li><li>It picks instance types by pod needs, zone and price, and regularly consolidates work off underused nodes.</li><li>It builds on continuous provisioning and on HyperPod's own fault tolerance and node recovery.</li><li>You pay the normal HyperPod price for every instance it starts.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.2</span><span class="m-title">What you need first</span><span class="m-sum">Four prerequisites.</span></summary>
+        <ul><li>Continuous provisioning on the cluster.</li><li>The health monitoring agent at version 1.0.742.0_1.0.241.0 or later, set up before you turn on autoscaling.</li><li><code>NodeRecovery</code> set to automatic.</li><li>If the EKS cluster already runs Karpenter, its <code>NodePool</code> and <code>NodeClaim</code> must be v1.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.3</span><span class="m-title">The IAM role</span><span class="m-sum">A role that <code>hyperpod.sagemaker.amazonaws.com</code> can assume.</span></summary>
+        <ul><li>Its custom policy allows <code>BatchAddClusterNodes</code> and <code>BatchDeleteClusterNodes</code> on clusters in your own account.</li><li>It also allows <code>kms:CreateGrant</code> and <code>kms:DescribeKey</code> through SageMaker, for a fixed list of grant operations.</li><li>The docs name it <code>SageMakerHyperPodKarpenterRole</code>. Keep its ARN for the cluster.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.4</span><span class="m-title">Turning it on</span><span class="m-sum">Set <code>AutoScaling</code> to Karpenter and pass the role as <code>ClusterRole</code>.</span></summary>
+        <ul><li>The example has one <code>system</code> group with one node, and three groups at count 0 in different subnets for Karpenter.</li><li>Creation takes about 20 minutes. Wait until both the cluster status and the autoscaling status are <code>InService</code>.</li><li>On an existing cluster with continuous provisioning, <code>update-cluster --auto-scaling</code> turns it on.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.5</span><span class="m-title">The NodeClass</span><span class="m-sum">A <code>HyperpodNodeClass</code> lists the instance groups Karpenter may use, up to 10.</span></summary>
+        <ul><li>Start each group at 0 nodes. Karpenter scales a group with more nodes down to 0.</li><li>A group's subnets must be in one zone. A flexible group can cover several types in one group, and MIG groups on p4d, p5, p5e and p5en work too.</li><li>This page says only On-Demand capacity works, with no training plans, reservations or deep health checks, since those checks take 60 to 90 minutes. The Spot page, in the previous branch, does show Spot groups in a node class.</li><li>Remove a group from the NodeClass before you delete it, or the NodeClass stops being <code>Ready</code>. Removing it drifts the nodes, which Karpenter then disrupts within your budgets.</li><li>Its status shows each group's types, subnets and desired labels, including MIG labels.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.6</span><span class="m-title">The NodePool</span><span class="m-sum">It sets which nodes Karpenter may make and which pods can run there.</span></summary>
+        <ul><li>It points at the NodeClass and can limit zones, types and architecture, or add labels and taints.</li><li>HyperPod supports only a few requirements: instance type, zone, and <code>kubernetes.io/arch</code>, which is amd64 only.</li><li>For instance type, the docs suggest leaving it open, or <code>Exists</code>, so Karpenter has the most choice.</li><li>Check that its <code>Ready</code> condition is true.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">10.7</span><span class="m-title">Testing it</span><span class="m-sum">Deploy the Karpenter <code>inflate</code> example and change its replicas.</span></summary>
+        <ul><li>Scaling to 10 replicas adds nodes. Scaling to 0 removes them.</li><li>The <code>zone-spread</code> example spreads pods across zones with a max skew of 1, so new nodes land in more than one zone.</li><li>Every add or remove creates a <code>Scaling</code> cluster operation. Karpenter sends many, so older ones often show <code>Superseded</code>. Filter events by operation ID to see what one did.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">10.8</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-autoscaling.html">Autoscaling on HyperPod EKS</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-autoscaling-iam.html">Create an IAM role</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-autoscaling-cluster.html">Create a HyperPod cluster</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-autoscaling-nodeclass.html">Create a NodeClass</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-autoscaling-nodepool.html">Create a NodePool</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-autoscaling-workload.html">Deploy a workload</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="eks-events" data-stop data-c="#A6DCF7" data-icon="chat" data-title="EKS cluster events" data-say="Clusters with continuous provisioning record structured events for what happens to them." data-say2="Read them in the console or CLI, or route them through EventBridge to email and other targets." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>EKS cluster events</h2>
+      <p>The structured events an EKS-orchestrated cluster records, how to read them, and how the w3 workshop turns them into email. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-cluster-events-eks-page.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">11.1</span><span class="m-title">What the events cover</span><span class="m-sum">Changes at the cluster, instance group and instance level.</span></summary>
+        <ul><li>Only clusters with <code>NodeProvisioningMode</code> set to <code>Continuous</code> emit them. The older mode does not.</li><li>Common events cover provisioning and termination, scaling, capacity reservations, lifecycle scripts, ENIs, FSx and patching.</li><li>EKS events cover access entries, label and taint updates, Karpenter, pod eviction and cordoning during patching, and bake-time alarms with auto-rollback. Before, these were only visible in CloudWatch logs.</li><li>A node move records a detach event on the source and an attach event on the target.</li><li>Events from a scaling or deep health check request carry its cluster operation ID.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">11.2</span><span class="m-title">Reading them</span><span class="m-sum">In the console, open the cluster and choose the Events tab.</span></summary>
+        <ul><li>The tab lists level, ID, resource, description and time. You can search, sort and open one event for its full record.</li><li>It also shows the cluster's operations. Filter by operation ID, and the console flags an operation that has <code>Error</code> events.</li><li>With the CLI, <code>list-cluster-events</code> filters by resource type, instance group, node, time window or operation ID. <code>describe-cluster-event</code> gives one event's level, description and metadata.</li><li>The API calls need <code>sagemaker:ListClusterEvents</code> and <code>sagemaker:DescribeClusterEvent</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">11.3</span><span class="m-title">EventBridge</span><span class="m-sum">Events also go to EventBridge as <code>SageMaker HyperPod Cluster Event</code>.</span></summary>
+        <ul><li>Send them to Lambda, SNS, Step Functions or SQS. Filter on <code>EventLevel</code> to alert only on errors, or on the cluster ARN.</li><li>There are also cluster state change and node health event types.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">11.4</span><span class="m-title">Email alerts in w3</span><span class="m-sum">The w3 lab sends readable emails for cluster status changes and node health events.</span></summary>
+        <ul><li>Create and verify sender and receiver identities in Amazon SES.</li><li>A CloudFormation stack adds the EventBridge rule, a Lambda function and the IAM roles.</li><li>Test it by scaling the cluster, or by replacing an instance by hand for a node health email.</li><li>No email? Check the spam folder and the EventBridge and Lambda graphs, and read the Lambda's CloudWatch logs.</li><li>A new SES account is probably in sandbox mode, which has limits until you ask for production access.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">11.5</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-cluster-events-eks-page.html">EKS cluster events</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/13-tips/09-event-bridge">Workshop: SageMaker HyperPod EKS, f. Receive cluster status/health events</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <footer class="wrap" id="contact" data-stop data-c="#FFB3CF" data-icon="mail" data-title="End of the road" data-say="Thanks for making it this far. If any of this helped you, drop me a line at morteza.kiadi@gmail.com." data-say2="More of my work is on my about-me page.">
+    <div class="foot">
+      <div>
+        <h2>Let's talk</h2>
+        <p>If you're working on agents, LLM infrastructure or Kubernetes, I'd like to hear about it. Email is the best way to reach me: <a href="mailto:morteza.kiadi@gmail.com">morteza.kiadi@gmail.com</a>.</p>
+      </div>
+      <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+        <span class="note-title">More of my work</span>
+        <span class="note-body">AI research notes, Kubernetes deep dives and platform designs.</span>
+        <span class="note-cta">Visit my page</span>
+      </a>
+    </div>
+    <p class="fine">Morteza Kiadi, 2026. A summary in my own words of the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a> and three AWS workshops. The source for this site lives in the <a href="https://github.com/mortezakiadi/HyperPod">HyperPod repo</a>.</p>
+  </footer>
+</main>
+
+<div class="triplog off" aria-live="polite"><span class="face tl-face" aria-hidden="true"><img src="../assets/avatar.png" width="360" height="360" alt=""><img class="blink" src="../assets/avatar-blink.png" width="360" height="360" alt=""></span><span class="tl-num"></span><span class="tl-title"></span><span class="tl-body"></span></div>
+<script src="../assets/road.js"></script>
+
+<script>
+  // Open all and Close all buttons for each branch
+  document.querySelectorAll(".tree-tools").forEach(function (t) {
+    var list = t.nextElementSibling;
+    t.querySelector("[data-open]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = true; }); };
+    t.querySelector("[data-close]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = false; }); };
+  });
+</script>
+</body>
+</html>
