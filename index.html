@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SageMaker HyperPod | Morteza Kiadi</title>
+<meta name="description" content="A plain-words summary of the AWS SageMaker HyperPod documentation and three AWS workshops, one page per topic.">
+<meta property="og:title" content="SageMaker HyperPod">
+<meta property="og:description" content="A plain-words summary of the AWS SageMaker HyperPod documentation and three AWS workshops, one page per topic.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<main>
+  <nav class="wrap menu" aria-label="Site">
+    <a href="index.html" aria-current="page">All topics</a>
+    <a href="https://mortezakiadi.github.io/aboutme/">About me</a>
+    <a href="https://github.com/mortezakiadi/HyperPod">Source on GitHub</a>
+    <a href="#contact">Contact me</a>
+  </nav>
+  <header class="wrap hero page-hero">
+    <div>
+      <a class="back" href="https://mortezakiadi.github.io/aboutme/">&larr; Morteza Kiadi</a>
+      <h1>SageMaker HyperPod</h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true">
+        <path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/>
+      </svg>
+      <p class="lede">A summary, in my own words, of the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a> and three AWS workshops: <a href="https://catalog.workshops.aws/workshops/4cadb467-53c4-4fec-8d59-eb837dc02dc3/en-US">Advanced model customization on Amazon SageMaker AI</a>, <a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US">SageMaker HyperPod EKS for AWS Hosted Events</a> and <a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US">SageMaker HyperPod EKS</a>. Each topic gets its own page. Every branch lists the docs and workshop pages it came from, and links back to them.</p>
+    </div>
+  </header>
+  <section class="wrap wall" id="topics-wall" aria-labelledby="wall-title">
+    <div class="wall-head">
+      <h2 id="wall-title">Topics</h2>
+      <p>Click a note to open it.</p>
+    </div>
+    <div class="cluster cluster--orange" id="topics" data-stop data-c="#FFC777" data-icon="cloud" data-title="The topics" data-say="Each note opens one topic as a tree you can open branch by branch." data-say2="Every branch lists the AWS docs and workshop pages it came from.">
+      <div class="cluster-head">
+        <h3>The topics</h3>
+      </div>
+      <ul class="notes">
+      </ul>
+    </div>
+  </section>
+  <section class="wrap blog" id="overview" data-stop data-c="#A6DCF7" data-icon="doc" data-title="What HyperPod is" data-say="HyperPod gives you large, self-healing clusters for training and serving big models." data-say2="You run it with Slurm or with Amazon EKS." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>What HyperPod is</h2>
+      <p>What the service does, the two ways to run it, UltraServers and where it is offered. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">1.1</span><span class="m-title">What it is for</span><span class="m-sum">HyperPod sets up resilient clusters for machine learning work, such as building large language models, diffusion models and foundation models.</span></summary>
+        <ul><li>It takes over the heavy, generic work of building and keeping up big compute clusters with thousands of accelerators, such as AWS Trainium and NVIDIA A100 and H100 GPUs.</li><li>When an accelerator fails, its resiliency features watch the instances, find the bad hardware and swap it out while you keep working.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.2</span><span class="m-title">Where to start</span><span class="m-sum">Three steps come first.</span></summary>
+        <ul><li>Check the prerequisites.</li><li>Set up IAM for HyperPod.</li><li>Pick one of the two orchestrators it supports: Slurm or Amazon EKS.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.3</span><span class="m-title">Running it with Slurm</span><span class="m-sum">HyperPod works with Slurm, the open-source workload manager.</span></summary>
+        <ul><li>The Slurm cluster configuration sets up head, login and worker nodes.</li><li>Jobs are scheduled through Slurm, and you can reach the nodes directly.</li><li>Lifecycle configuration lets you shape the cluster's software environment to your needs.</li><li>The SageMaker AI distributed training libraries help the cluster get the most from AWS compute and network.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.4</span><span class="m-title">Running it with Amazon EKS</span><span class="m-sum">A HyperPod cluster can be attached to an EKS control plane.</span></summary>
+        <ul><li>Admins get dynamic capacity management, direct access to the instances and the resiliency features.</li><li>Data scientists run containerized training and inference on the cluster, and Kubeflow PyTorch training jobs can resume on their own.</li><li>Each EKS cluster (the control plane) pairs with exactly one HyperPod cluster (the worker nodes), inside one VPC.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.5</span><span class="m-title">UltraServers</span><span class="m-sum">HyperPod can run on NVIDIA NVL72 UltraServers.</span></summary>
+        <ul><li>One NVL72 UltraServer is 18 instances with 72 NVIDIA Blackwell GPUs, joined by NVLink.</li><li>The GPUs share memory, so a whole model can stay inside one NVLink domain. That removes the network hops between nodes, which matters for models with a trillion parameters.</li><li>HyperPod adds topology-aware scheduling, automatic instance replacement, and both dedicated and shared setups.</li><li>By default it fills one UltraServer before it uses the next. Ask for 14 instances with 2 UltraServers and all 14 come from the first. Ask for 20 and you get all 18 of the first plus 2 from the second.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.6</span><span class="m-title">Regions</span><span class="m-sum">The docs list 18 AWS Regions.</span></summary>
+        <ul><li>US: us-east-1, us-east-2, us-west-1 and us-west-2.</li><li>Europe: eu-central-1, eu-north-1, eu-west-1, eu-west-2 and eu-south-2.</li><li>Asia Pacific: ap-south-1, ap-south-2, ap-southeast-1, ap-southeast-2, ap-southeast-3, ap-southeast-4, ap-northeast-1 and ap-northeast-2.</li><li>South America: sa-east-1.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">1.7</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">HyperPod</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="workshops" data-stop data-c="#BDEBA3" data-icon="blueprint" data-title="The three workshops" data-say="Three AWS workshops let you try HyperPod by hand." data-say2="One is about customizing models; two run HyperPod on EKS." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>The three workshops</h2>
+      <p>What each workshop is about, who it is for and what it sets up. <a href="https://catalog.workshops.aws/workshops/4cadb467-53c4-4fec-8d59-eb837dc02dc3/en-US">Open the workshop page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">2.1</span><span class="m-title">Advanced model customization on Amazon SageMaker AI</span><span class="m-sum">How to customize small and large language models at scale, then serve them for real-time inference.</span></summary>
+        <ul><li>It names three kinds of fine-tuner. Serverless users want simplicity and get SageMaker serverless jobs. Fully managed users care about model design and get SageMaker training jobs. Self-managed users do research at large scale and get HyperPod.</li><li>The workshop covers the fully managed and the self-managed paths.</li><li>It uses three techniques: continued pre-training on raw domain text, supervised fine-tuning on labelled examples with chain-of-thought reasoning, and direct preference optimization on pairs of chosen and rejected answers.</li><li>Each technique goes through data preparation, distributed training with FSDP and QLoRA, deployment with vLLM, and evaluation.</li><li>On training jobs it uses ModelTrainer, then vLLM and an InferenceComponent. On HyperPod with EKS it uses a PyTorchJob on Kubernetes and the HyperPod Inference Operator.</li><li>You should know Python, PyTorch, Hugging Face Transformers and distributed training. Kubernetes helps for the HyperPod labs, but is optional.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.2</span><span class="m-title">SageMaker HyperPod EKS for AWS Hosted Events</span><span class="m-sum">Session AIM406, a story-driven lab that only runs at AWS-hosted events.</span></summary>
+        <ul><li>You play a new ML engineer at a biotech startup. The goal is to train ESM2, a protein language model from Meta AI, to help find new antimicrobial peptides.</li><li>Each account comes ready with a HyperPod EKS cluster of 2 ml.g7.2xlarge instances, an S3 bucket, FSx for Lustre with the UniRef50 dataset already loaded, and a SageMaker Studio workspace with kubectl.</li><li>Level 1 checks the cluster and the dataset (5 minutes). Level 2 runs distributed ESM2 training and watches it (15 minutes).</li><li>Level 3 fakes a node failure mid-training and watches the HyperPod training operator recover (20 minutes). Level 4 deploys an inference endpoint with the HyperPod Inference Operator (10 minutes).</li><li>A bonus level sets up task governance so several teams can share the cluster (15 to 20 minutes).</li><li>It helps to know VPC networking, CloudFormation, the AWS CLI, kubectl and Docker. The training scripts come from the awsome-distributed-ai GitHub repo.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.3</span><span class="m-title">How the hosted-events lab ends</span><span class="m-sum">The last page sums up the pipeline you built and points to what comes next.</span></summary>
+        <ul><li>The recap: ESM2 trained across nodes with FSDP, a node failure recovered in 150 seconds, and the model deployed for inference through JumpStart, all in about an hour.</li><li>If you started the <code>fsx-pod</code> helper to browse FSx, delete it. It uses no GPU, but it is tidier to remove it.</li><li>It links the ESM2 training code, the HyperPod docs, a complete workshop for both Slurm and EKS, and sample repos for distributed training and inference.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.4</span><span class="m-title">SageMaker HyperPod EKS</span><span class="m-sum">Training LLMs on HyperPod worker nodes, with EKS as the control plane and the Kubeflow Training Operator running the jobs.</span></summary>
+        <ul><li>The workshop says it is no longer actively maintained and may be out of date. It points to a newer one at awslabs.github.io/ai-on-sagemaker-hyperpod, which this site did not read.</li><li>It is for two roles. Admins build the infrastructure, the EKS and HyperPod clusters and the storage. Data scientists build training containers and run jobs through EKS.</li><li>Plan on about 10 minutes for the infrastructure, 30 minutes to set up EKS and create the HyperPod cluster, and an hour for each experiment.</li><li>It helps to know VPC networking, CloudFormation, the AWS CLI, kubectl, Docker and Terraform. The training scripts come from the awsome-distributed-training GitHub repo.</li><li>In your own account it costs money. Its example: 8 ml.g5.8xlarge instances for 8 hours come to about $210.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.5</span><span class="m-title">What the EKS workshop builds</span><span class="m-sum">The cloud pieces the SageMaker HyperPod EKS workshop sets up and uses.</span></summary>
+        <ul><li>A HyperPod cluster, with built-in health checks, node recovery and job auto-resume.</li><li>An EKS cluster whose Kubernetes API endpoint you use to run work on the HyperPod instance groups.</li><li>Compute nodes, created as HyperPod instance groups and added to the EKS cluster on their own. EFA-enabled instance types give the lowest latency and the most bandwidth between nodes.</li><li>An FSx for Lustre file system mounted at <code>/fsx</code> on every node, made before the cluster or on demand with the FSx for Lustre CSI driver.</li><li>An S3 bucket for the lifecycle script and training data. FSx data repository associations read that data in parallel, and S3 Mountpoint can mount the bucket as a local file system.</li><li>A private /16 subnet for the network interfaces of the cluster and FSx, and a security group that lets EKS reach the nodes, mounts FSx and allows EFA traffic to and from itself.</li><li>A SageMaker Studio Code Editor as the shared place to work.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.6</span><span class="m-title">Before you start the EKS workshop</span><span class="m-sum">Quotas and Kubernetes versions.</span></summary>
+        <ul><li>You may have to ask for higher HyperPod quotas before you can use some instance types.</li><li>HyperPod picks the AMI that matches the Kubernetes version of your EKS cluster. The HyperPod release notes list the supported versions.</li><li>Upgrading EKS does not upgrade the HyperPod nodes. Run the <code>UpdateClusterSoftware</code> API afterwards to bring them to the same version.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">2.7</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://catalog.workshops.aws/workshops/4cadb467-53c4-4fec-8d59-eb837dc02dc3/en-US">Workshop: Advanced model customization on Amazon SageMaker AI, Advanced model customization on Amazon SageMaker AI</a></li><li><a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US">Workshop: SageMaker HyperPod EKS for AWS Hosted Events, AIM406: End-to-end foundation model pipelines on SageMaker HyperPod with EKS</a></li><li><a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US/07-mission-complete-407">Workshop: SageMaker HyperPod EKS for AWS Hosted Events, 5. Mission complete</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US">Workshop: SageMaker HyperPod EKS, Amazon EKS Support in Amazon SageMaker HyperPod</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <footer class="wrap" id="contact" data-stop data-c="#FFB3CF" data-icon="mail" data-title="End of the road" data-say="Thanks for making it this far. If any of this helped you, drop me a line at morteza.kiadi@gmail.com." data-say2="More of my work is on my about-me page.">
+    <div class="foot">
+      <div>
+        <h2>Let's talk</h2>
+        <p>If you're working on agents, LLM infrastructure or Kubernetes, I'd like to hear about it. Email is the best way to reach me: <a href="mailto:morteza.kiadi@gmail.com">morteza.kiadi@gmail.com</a>.</p>
+      </div>
+      <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+        <span class="note-title">More of my work</span>
+        <span class="note-body">AI research notes, Kubernetes deep dives and platform designs.</span>
+        <span class="note-cta">Visit my page</span>
+      </a>
+    </div>
+    <p class="fine">Morteza Kiadi, 2026. A summary in my own words of the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a> and three AWS workshops. The source for this site lives in the <a href="https://github.com/mortezakiadi/HyperPod">HyperPod repo</a>.</p>
+  </footer>
+</main>
+<div class="triplog off" aria-live="polite"><span class="face tl-face" aria-hidden="true"><img src="assets/avatar.png" width="360" height="360" alt=""><img class="blink" src="assets/avatar-blink.png" width="360" height="360" alt=""></span><span class="tl-num"></span><span class="tl-title"></span><span class="tl-body"></span></div>
+<script src="assets/road.js"></script>
+<script>
+  // Open all and Close all buttons for each branch
+  document.querySelectorAll(".tree-tools").forEach(function (t) {
+    var list = t.nextElementSibling;
+    t.querySelector("[data-open]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = true; }); };
+    t.querySelector("[data-close]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = false; }); };
+  });
+</script>
+</body>
+</html>

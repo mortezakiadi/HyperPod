@@ -1,0 +1,16 @@
+# SageMaker HyperPod
+
+A plain-words summary of the [AWS SageMaker HyperPod documentation](https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html) and three AWS workshops: [Advanced model customization on Amazon SageMaker AI](https://catalog.workshops.aws/workshops/4cadb467-53c4-4fec-8d59-eb837dc02dc3/en-US), [SageMaker HyperPod EKS for AWS Hosted Events](https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US) and [SageMaker HyperPod EKS](https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US). One page per topic. Each branch is a tree you open line by line, and it lists the docs and workshop pages it came from.
+
+**Read it as a website:** https://mortezakiadi.github.io/HyperPod/
+
+**More of my work:** [About me](https://mortezakiadi.github.io/aboutme/)
+
+## Topics
+
+| Topic | Docs pages | Workshop pages | What it covers |
+|---|---|---|---|
+
+## How it is built
+
+Plain HTML with no build step. `assets/site.css` and `assets/road.js` are copies from my about-me site, so this site stands alone. To read it locally, run `python3 -m http.server` in this folder and open http://localhost:8000/.
