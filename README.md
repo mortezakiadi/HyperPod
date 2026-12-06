@@ -18,6 +18,7 @@ A plain-words summary of the [AWS SageMaker HyperPod documentation](https://docs
 | [Task governance and usage reports](task-governance/index.html) | 21 | 14 | Sharing a cluster between teams: compute quotas, priorities, borrowing and preemption, and reports of who used what. |
 | [Deploying models](inference/index.html) | 35 | 18 | Serving models on HyperPod: the inference operator, deploying from JumpStart, S3, FSx and Hugging Face, scaling, gateways, performance and troubleshooting. |
 | [Recipes and model customization](recipes/index.html) | 20 | 38 | Training recipes and their settings, the recipe tutorials, and the workshop labs for continued pre-training, supervised fine-tuning and DPO. |
+| [Ray on HyperPod](ray/index.html) | 41 | 4 | Running Ray on EKS clusters with KubeRay: workloads, notebooks, the dashboard, resilient training, governance, Ray Serve and metrics. |
 
 ## How it is built
 
