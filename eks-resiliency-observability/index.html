@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resiliency and observability on EKS | SageMaker HyperPod</title>
+<meta name="description" content="Resiliency and observability on EKS: a plain-words summary of the AWS SageMaker HyperPod documentation and workshops.">
+<meta property="og:title" content="SageMaker HyperPod">
+<meta property="og:description" content="A plain-words summary of the AWS SageMaker HyperPod documentation and three AWS workshops, one page per topic.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<main>
+  <nav class="wrap menu" aria-label="Site">
+    <a href="../index.html">All topics</a>
+    <a href="https://mortezakiadi.github.io/aboutme/">About me</a>
+    <a href="https://github.com/mortezakiadi/HyperPod">Source on GitHub</a>
+    <a href="#contact">Contact me</a>
+  </nav>
+
+  <header class="wrap hero page-hero">
+    <div>
+      <a class="back" href="../index.html">&larr; Back to SageMaker HyperPod</a>
+      <h1>SageMaker HyperPod: Resiliency and observability on EKS</h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true">
+        <path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/>
+      </svg>
+      <p class="lede">A summary, in my own words, of what the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a> and the <a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US">SageMaker HyperPod EKS for AWS Hosted Events</a> and <a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US">SageMaker HyperPod EKS</a> workshops say about resiliency and observability on EKS. The SageMaker HyperPod EKS workshop says it is no longer maintained, so where it and the docs differ, this page follows the docs. Each branch groups a few related pages and lists them at its end. Click a line to see the details.</p>
+    </div>
+  </header>
+
+  <section class="wrap blog" id="health-checks" data-stop data-c="#A6DCF7" data-icon="wrench" data-title="Health monitoring and health checks" data-say="HyperPod watches every node all the time, and tests new nodes hard before they take work." data-say2="A separate agent watches the Kubernetes side: pods, DaemonSets and training jobs." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>Health monitoring and health checks</h2>
+      <p>The on-node health agent, the basic and deep health checks, and the agent that watches Kubernetes resources across the whole cluster. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">1.1</span><span class="m-title">Three layers</span><span class="m-sum">Each component watches a different layer of the cluster.</span></summary>
+        <ul><li>The Health Monitoring Agent runs on every node. It finds hardware and host faults, such as GPU, Trainium and EC2 platform errors.</li><li>When it finds one, the node recovery system can label and taint the node, then reboot or replace it.</li><li>The Kubernetes Resource Monitoring Agent runs once per cluster. It finds Kubernetes-level problems across nodes, pods, DaemonSets and training jobs.</li><li>The HyperPod training operator runs distributed jobs and recovers them from faults in a process.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.2</span><span class="m-title">What the health agent checks</span><span class="m-sum">Passive checks that run in the background on every node, all the time.</span></summary>
+        <ul><li>On NVIDIA GPUs: DCGM policy violation notices, errors in <code>nvidia-smi</code> output and errors in the EC2 platform logs.</li><li>It also counts the GPUs. If <code>nvidia-smi</code> reports fewer than the instance type should have, for example 8 on <code>ml.p5.48xlarge</code>, the agent reboots the node.</li><li>On Trainium: errors from the Neuron monitor, output from the Neuron node problem detector and EC2 platform log errors.</li><li>It also compares the Neuron device count from <code>neuron-ls</code> with the instance type, and reboots the node on a mismatch.</li><li>On top of these, HyperPod runs active deep health checks when a cluster is created or updated.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.3</span><span class="m-title">What happens on a fault</span><span class="m-sum">HyperPod marks the node in four ways at once.</span></summary>
+        <ul><li>Labels: <code>sagemaker.amazonaws.com/node-health-status</code>, plus <code>fault-types</code> for the broad category and <code>fault-reasons</code> for the detail.</li><li>A taint: <code>sagemaker.amazonaws.com/node-health-status=Unschedulable:NoSchedule</code>.</li><li>An annotation, <code>sagemaker.amazonaws.com/fault-details</code>, that keeps up to 20 faults with their times.</li><li>A Kubernetes node condition whose type is the fault type, with status <code>True</code>, the fault reason, and the time the fault happened.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.4</span><span class="m-title">The health agent's logs</span><span class="m-sum">The agent is built in and runs on every cluster. It writes what it finds to CloudWatch.</span></summary>
+        <ul><li>Events go to the cluster log group under <code>/aws/sagemaker/Clusters/</code>, in one log stream per node named <code>SagemakerHealthMonitoringAgent</code>.</li><li>In CloudWatch Logs Insights, filter messages on <code>HealthMonitoringAgentDetectionEvent</code> to find them.</li><li>The example on the page is an <code>XidHardwareFailure</code> event for a fatal NVLink error.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.5</span><span class="m-title">Basic health checks</span><span class="m-sum">HyperPod runs them on instances when a cluster is created or updated, on EKS and Slurm alike.</span></summary>
+        <ul><li>They look for problems with accelerators (GPUs and Trainium cores) and with EFA network devices.</li><li>The full list of checks is on the Slurm cluster health checks page.</li><li>A node moved to another instance group with <code>MoveClusterNodes</code> keeps its instance, so these checks do not run again. To check a moved node, run a deep health check with <code>StartClusterHealthCheck</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.6</span><span class="m-title">Deep health checks: when they run</span><span class="m-sum">On cluster create and update, or whenever you ask with <code>StartClusterHealthCheck</code>.</span></summary>
+        <ul><li>They test the hardware and infrastructure under the cluster, so problems show up early.</li><li>An on-demand check creates a cluster operation of type <code>DeepHealthCheck</code>. It shows whether the check is still running and what it covers.</li><li>To see whether it passed, list the operation's events with <code>list-cluster-events</code> and the operation ID.</li><li>Checks that run when nodes start (<code>OnStartDeepHealthChecks</code>) create no operation.</li><li>A moved node does not rerun basic or deep checks, even if its new instance group has deep checks turned on.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.7</span><span class="m-title">Three kinds of deep check</span><span class="m-sum">You pick which kinds to run on an EKS cluster.</span></summary>
+        <ul><li><code>InstanceStress</code> tests one instance's hardware: GPU and NVLink counts, DCGM diagnostics, Neuron tests and EFA tests.</li><li><code>InstanceConnectivity</code> tests the links between instances: NCCL on GPUs, and the NCCOM cluster test on Trainium.</li><li><code>MultiNodeTrainingValidation</code> runs a Tiny Megatron test on each instance and a Megatron test across instances of the same type.</li><li>That last one checks that training is correct: no NaN or infinite loss, no diverging loss, and a run that finishes in time. It runs only on EKS clusters with EFA-enabled NVIDIA GPU types, and it makes the check take longer.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.8</span><span class="m-title">The tests, one by one</span><span class="m-sum">Instance-level tests run on each node. Cluster-level tests run across several.</span></summary>
+        <ul><li>Instance level, GPU: GPU and NVLink count, and DCGM diagnostics at level 4, which adds memory tests.</li><li>Instance level, Trainium: Neuron sysfs counters from the driver, a Neuron hardware check that runs and verifies a training workload, and the NCCOM local test.</li><li>Instance level, both: an EFA latency and bandwidth benchmark. On some NVIDIA types, the Tiny Megatron test fails the instance if loss goes bad or training runs too long.</li><li>Cluster level: the NCCL test on GPUs, the NCCOM cluster test on Trainium, and the Megatron test over EFA on some NVIDIA types.</li><li>In flexible instance groups with several types, instance tests run only on eligible GPU types and CPU types are skipped. Connectivity tests pair only instances of the same type. At least one type in the group must support deep checks.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.9</span><span class="m-title">Deep health check logs</span><span class="m-sum">Cluster-level results go to CloudWatch. Instance-level results stay on the node.</span></summary>
+        <ul><li>Cluster-level logs are in the log group <code>/aws/sagemaker/Clusters/&lt;cluster_name&gt;/&lt;cluster_id&gt;</code>, in streams under <code>DeepHealthCheckResults/</code>.</li><li>They name the instance that failed and why. The example is a <code>p4d.24xlarge</code> whose NCCL bandwidth was 30 against a threshold of 80.</li><li>Instance-level logs are in <code>/var/log/aws/clusters/sagemaker-deep-health-check.log</code> on each node.</li><li>The examples show a <code>stress-ng</code> hardware stress run, a DCGM summary, an EFA loopback test and NCCL test output.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.10</span><span class="m-title">The Kubernetes Resource Monitoring Agent</span><span class="m-sum">One agent watches the whole cluster from one place, so you can act before one bad node stalls a big job.</span></summary>
+        <ul><li>It reports problems as Kubernetes events and structured CloudWatch logs. It only reports; it fixes nothing, because the workload itself might be the cause.</li><li>It runs only on HyperPod-managed nodes. Elsewhere it logs a message and exits with code <code>0</code>.</li><li>It is a single-replica Deployment in the <code>aws-hyperpod</code> namespace. By preference it avoids common NVIDIA GPU types, such as ml.p5 and ml.g6, so it does not use training GPUs. Trainium types are not avoided.</li><li>At startup it serves health on port <code>8081</code>, checks the node is HyperPod's, and waits for its node, pod and DaemonSet caches. It is ready after its first healthy cycle.</li><li>It watches HyperPod <code>PyTorchJob</code>, Kubeflow <code>TrainJob</code> (Trainer v2) and legacy Kubeflow <code>PyTorchJob</code> v1. A job monitor turns itself off if its CRD is missing.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.11</span><span class="m-title">What it checks on nodes and pods</span><span class="m-sum">Each monitor can be turned on or off on its own.</span></summary>
+        <ul><li>Node conditions: <code>Ready</code> going false or unknown, or memory, disk, PID or network pressure turning on.</li><li>GPU and EFA capacity: fewer allocatable devices than the instance type has. For unknown types or MIG nodes, a drop below the last count. A node that just became Ready gets 10 minutes' grace.</li><li>Lost NVIDIA capability labels, which can point to a device plugin or driver problem. Added or changed taints; for <code>NoExecute</code> it logs the pods and jobs that might be evicted. Missing HyperPod labels, with 5 minutes' grace for new nodes.</li><li>Critical pods: failures, <code>CrashLoopBackOff</code>, container errors, rising restarts, not running for 5 minutes, or not ready for 1 minute. It also maps each pod to its job and node.</li><li>Critical pods are DaemonSet pods in <code>kube-system</code>, <code>aws-hyperpod</code>, <code>kubeflow</code> and <code>nvidia-gpu-addon</code>, the Kubeflow training operator pods and the agent itself. The pod monitor only watches <code>aws-hyperpod</code>, <code>kube-system</code>, <code>default</code> and <code>kubeflow</code> by default, so add <code>nvidia-gpu-addon</code> if you need it.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.12</span><span class="m-title">DaemonSets and training jobs</span><span class="m-sum">It checks DaemonSets in <code>aws-hyperpod</code> and <code>kube-system</code>, and follows each training job.</span></summary>
+        <ul><li>Every 5 minutes it checks that the required DaemonSets exist. By default the list holds only the Health Monitoring Agent.</li><li>It reports a DaemonSet missing some desired pods for 5 minutes, a rollout stuck for 15 minutes, and misscheduled pods.</li><li>Setting your own required list replaces the default, so keep the health agent in it. Add the NVIDIA and EFA device plugin DaemonSets that your GPU setup uses. Clusters on Dynamic Resource Allocation need none.</li><li>For training jobs it logs the failure reason with the affected pods and nodes, plus the NCCL RAS report when that is on.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.13</span><span class="m-title">NCCL communication health</span><span class="m-sum">With NCCL RAS on, the agent asks each training pod how its GPU communication is doing.</span></summary>
+        <ul><li>It polls the NCCL RAS daemon on each training pod, on TCP port <code>28028</code> by default, every 30 seconds.</li><li>A job is <code>healthy</code> when all endpoints answer, <code>degraded</code> when some do not, and <code>unhealthy</code> when none do, which suggests NCCL has stalled.</li><li>It needs NCCL 2.24 or later. NCCL listens only on localhost by default, so set <code>NCCL_RAS_ADDR</code> to the pod IP and port in each training container.</li><li>The job must run in a monitored namespace, or its state stays <code>no_data</code>.</li><li>Any pod that can reach the training pods can then query them. Limit that with a NetworkPolicy that lets only the agent use the port, and that still lets the job's pods talk to each other. EFA traffic is not IP, so it is not affected. On EKS, NetworkPolicies need network policy support turned on in the VPC CNI.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.14</span><span class="m-title">How it reports</span><span class="m-sum">Events on the object, JSON logs in CloudWatch, and a health report in the cluster.</span></summary>
+        <ul><li>It creates Warning events on the node, pod, DaemonSet or job, and a Normal event when the problem clears. Examples are <code>NodeResourceDegraded</code>, <code>CriticalPodCrashLoop</code>, <code>TrainingJobFailed</code> and <code>NCCLProtocolErrorsPersistent</code>.</li><li><code>MonitoringDegraded</code> means the agent itself cannot watch some resources.</li><li>List its events with <code>kubectl get events</code> and a field selector on its source name.</li><li>The health report lives in the status of the cluster-wide <code>HyperPodKRMAConfig</code> object named <code>default</code>.</li><li>Logs go to <code>/var/log/aws/clusters/sagemaker-cluster-monitoring-agent.log</code> as JSON with a <code>component</code> field. CloudWatch collects them into the cluster log group, in streams named <code>SageMakerClusterMonitoringAgent/</code> plus the instance group and instance ID.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.15</span><span class="m-title">Installing and troubleshooting the agent</span><span class="m-sum">It ships in the HyperPod Helm chart as a subchart that is off by default.</span></summary>
+        <ul><li>Install the chart with <code>hyperpod-kubernetes-resource-monitor.enabled=true</code> and your Region.</li><li>On a cluster that already has the chart, apply the agent's CRD first, because Helm does not install CRDs on an upgrade. Then upgrade with the old values reused.</li><li>To remove it, upgrade with the value set to false. The CRD stays.</li><li>It asks for 100m CPU and 512Mi memory, and is limited to 200m and 1Gi. It runs as a non-root user on a read-only root file system. Turn on leader election before you run more than one replica.</li><li>If it exits with code 0, it is not on a HyperPod node. If it does not start, check that <code>/var/log/aws</code> exists on the node. Image pull errors mean a wrong Region or no path to ECR. Permission errors mean a missing service account, ClusterRole or binding. A silent job monitor means its CRD is missing; install it and restart the agent.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">1.16</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency.html">Cluster resiliency</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-health-monitoring-agent.html">Health Monitoring System</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-kubernetes-resource-monitoring-agent.html">Kubernetes Resource Monitoring Agent</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-basic-health-check.html">Basic health checks</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-deep-health-checks.html">Deep health checks</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="node-recovery" data-stop data-c="#BDEBA3" data-icon="nodes" data-title="Node recovery and job auto-resume" data-say="Turn on automatic recovery and HyperPod reboots or replaces bad nodes for you." data-say2="Add auto-resume to the job and it picks up again from its last checkpoint." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>Node recovery and job auto-resume</h2>
+      <p>Automatic and manual node recovery, the labels that show a node's health, suggested settings, and three workshop labs that break a node on purpose. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-node-recovery.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">2.1</span><span class="m-title">Automatic or None</span><span class="m-sum">Admins pick the node recovery option for the whole cluster when they create or update it.</span></summary>
+        <ul><li>With <code>Automatic</code>, the recommended option, HyperPod reboots or replaces faulty nodes on its own.</li><li>Recovery starts on problems found by the health agent, the basic checks and the deep checks.</li><li>With <code>None</code>, the health agent still labels a faulty node but nothing repairs it. The docs advise against this.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.2</span><span class="m-title">Node health labels</span><span class="m-sum"><code>sagemaker.amazonaws.com/node-health-status</code> tells you whether a node can take work. Use it in node selectors.</span></summary>
+        <ul><li><code>Schedulable</code>: the node passed the basic checks, the same ones Slurm clusters get, and can run work.</li><li><code>Unschedulable</code>: the node is running deep checks and cannot take work yet.</li><li><code>UnschedulablePendingReplacement</code> and <code>UnschedulablePendingReboot</code>: the node failed deep checks or health agent checks. With automatic recovery on, HyperPod replaces or reboots it.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.3</span><span class="m-title">Deep check and fault labels</span><span class="m-sum">More labels show how deep checks are going, and why a node failed.</span></summary>
+        <ul><li><code>sagemaker.amazonaws.com/deep-health-check-status</code> is <code>InProgress</code>, <code>Passed</code> or <code>Failed</code>, so you can filter nodes by their progress.</li><li><code>Failed</code> means the node needs a reboot or replacement, which HyperPod does when automatic recovery is on.</li><li><code>fault-type</code> labels give the broad category of a failed check, and <code>fault-reason</code> labels give the detail. Both deep checks and the health agent set them.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.4</span><span class="m-title">How a node gets its labels</span><span class="m-sum">It depends on whether deep checks are on for the node's instance group.</span></summary>
+        <ul><li>Deep checks off: a new node gets the same checks as on Slurm. If it passes, it is labelled <code>Schedulable</code>. If not, it is terminated and replaced.</li><li>Deep checks on: HyperPod taints the new node and runs a stress test of about 2 hours. The node ends up <code>Schedulable</code>, pending replacement, or pending a reboot to run the check again. On a pass, the taint comes off.</li><li>While running, the health agent marks a node pending replacement or reboot when it finds a failure such as a dead GPU or a driver crash, and taints it.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.5</span><span class="m-title">Recovering a node by hand</span><span class="m-sum">You can quarantine, reboot or replace a node yourself.</span></summary>
+        <ul><li>Quarantine it with <code>kubectl cordon</code>. Then force-delete a pod that has been stuck terminating for over 30 minutes, or whose events say the node is not ready.</li><li>The preferred way to reboot or replace is the <code>BatchRebootClusterNodes</code> and <code>BatchReplaceClusterNodes</code> APIs. They are faster, show more, and work with every orchestrator.</li><li>The other way is to label the node <code>UnschedulablePendingReplacement</code> or <code>UnschedulablePendingReboot</code> with <code>kubectl</code>. This needs automatic recovery turned on for the cluster.</li><li>Both ways start the same recovery. The node is terminated or rebooted within a few minutes.</li><li>A node that is moving between instance groups cannot be rebooted or replaced.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.6</span><span class="m-title">Replacing nodes under Karpenter</span><span class="m-sum">On a Karpenter-managed cluster, the replace API terminates the node but may not bring a new one.</span></summary>
+        <ul><li>Karpenter only adds a node when pods are <code>Pending</code> and fit nowhere else.</li><li>If the displaced pods fit on the other nodes, no replacement comes.</li><li>To make sure one does, set the workload up so the displaced pods need a new node, for example with anti-affinity or resource requests.</li><li>AWS says it is working on a fix.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.7</span><span class="m-title">Suggested settings</span><span class="m-sum">With deep checks on, every new instance spends about two hours in them, at creation or after a replacement.</span></summary>
+        <ul><li>If you have spare nodes, or can wait about 2 hours for better instances, keep deep checks on for the whole cluster life.</li><li>If all capacity is in use and you want replacements fast, turn deep checks on for cluster creation, then off.</li><li>If you have no spares and will not wait the 2 hours, as with small clusters, keep deep checks off.</li><li>In all three cases automatic recovery is on by default. To resume a job straight away after a failure, keep spare nodes in the cluster.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.8</span><span class="m-title">Workshop: the checks and a manual replacement</span><span class="m-sum">The SageMaker HyperPod EKS workshop lists the health checks, then replaces a node by hand.</span></summary>
+        <ul><li>Its table names DCGM policies, <code>nvidia-smi</code>, XID messages in the kernel logs, Neuron sysfs, EFA connectivity tests, DCGM diagnostics and a CPU stress test with Linux <code>stress</code>.</li><li>The workshop says DCGM diagnostics level 2. The deep health checks page says level 4, and this page follows the docs.</li><li>The lab watches the nodes with the health label as a column, then labels one node for reboot or replacement.</li><li>In under a minute the node turns <code>NotReady</code>, then leaves the list, then a new node joins as <code>Schedulable</code>. You can also follow it in the HyperPod console.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.9</span><span class="m-title">Workshop: faking a GPU failure</span><span class="m-sum">The lab writes a fake GPU error into a node's system log to test automatic recovery.</span></summary>
+        <ul><li>Connect to a node through SSM, then append an NVIDIA Xid line to <code>/var/log/messages</code>. Set the date in it to now.</li><li>An Xid 74 line turns the node label to <code>UnschedulablePendingReplacement</code>.</li><li>An Xid 73 line turns it to <code>UnschedulablePendingReboot</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.10</span><span class="m-title">Workshop: job auto-resume</span><span class="m-sum">Auto-resume restarts a training job from its last saved checkpoint after a hardware failure.</span></summary>
+        <ul><li>The workshop says HyperPod EKS supports it with the PyTorch training operator.</li><li>Add the two annotations to the Kubeflow <code>PyTorchJob</code>, one to turn it on and one for the retry count (2 in the example), and set <code>restartPolicy</code> to <code>OnFailure</code>.</li><li>It also advises a node selector for <code>Schedulable</code> nodes.</li><li>With etcd for rendezvous, raise the launcher timeout to 1800 seconds through <code>--rdzv-conf</code>. That covers the time to replace a node and check it.</li><li>Break a node with one of the two labs above. The job shows it is restarting, a pod waits in <code>Pending</code> and the bad node is marked for replacement. When a new node is ready, the pod runs and the job restarts.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.11</span><span class="m-title">Workshop: recovery with the training operator</span><span class="m-sum">The Hosted Events workshop breaks a GPU node in the middle of a training run and watches the job recover.</span></summary>
+        <ul><li>The HyperPod training operator restarts only the parts of the job that were hit, not the whole job. It can also watch for hangs with rules in YAML, such as stalled batches, loss values that are not numbers and slow steps.</li><li>Use two terminals: one follows the training logs, the other breaks a node. The job writes a checkpoint every 50 steps.</li><li>After the first checkpoint, label a random node <code>UnschedulablePendingReboot</code>. One pod goes <code>Pending</code>, and the job reports a <code>NodeFault</code> event.</li><li>After about 150 seconds the fault is remediated and training goes on from the checkpoint on FSx. The lab counts about 5 seconds to detect, about 3 minutes of training lost, and no full job restarts.</li><li>An optional step sets the job start cut-off to 1 second, so the job trips a <code>LogStateHanging_JobStart</code> error. A table lists the run policy settings, such as the process-level retry limit, restarts before a full job restart, and which pods to clean up.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">2.12</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-node-recovery.html">Automatic node recovery</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-node-labels.html">Resilience-related Kubernetes labels</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-manual.html">Manually quarantine, replace, or reboot a node</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-config-tips.html">Suggested resilience configurations</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/08-resiliency">Workshop: SageMaker HyperPod EKS, 8. Resiliency</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/08-resiliency/01-manual-replacement">Workshop: SageMaker HyperPod EKS, a. Manual Replacement or Reboot</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/08-resiliency/02-emulate-failure">Workshop: SageMaker HyperPod EKS, b. Emulate Instance Failure</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/08-resiliency/03-job-auto-resume">Workshop: SageMaker HyperPod EKS, c. Enable Job Auto Resume</a></li><li><a href="https://catalog.workshops.aws/workshops/5344c881-4077-471e-aedf-2944bd6fe8eb/en-US/02-fsdp/03-resiliency">Workshop: SageMaker HyperPod EKS for AWS Hosted Events, c. Resiliency: Murphy's law strikes</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="observability" data-stop data-c="#FFB3CF" data-icon="chat" data-title="Observability overview" data-say="To see inside an EKS-orchestrated cluster, HyperPod uses CloudWatch, Managed Prometheus and Managed Grafana." data-say2="Usage reports answer a different question: who used how much compute." style="--c:#FFB3CF">
+    <div class="blog-head">
+      <h2>Observability overview</h2>
+      <p>The tools HyperPod uses to watch an EKS cluster, and the two main ways to set them up. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-cluster-observability.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">3.1</span><span class="m-title">The tools</span><span class="m-sum">CloudWatch Container Insights, Amazon Managed Service for Prometheus and Amazon Managed Grafana.</span></summary>
+        <ul><li>Prometheus takes in metrics about the cluster's resources. Grafana shows them in dashboards.</li><li>Together they give one view of the cluster, for monitoring, troubleshooting and tuning distributed training.</li><li>These tools cover operations: system health and job performance.</li><li>Usage reports, which go with task governance, cover money and accountability. They track GPU, CPU and Neuron Core hours per team, cost of allocated against borrowed compute, and up to 180 days of history.</li><li>For worked examples, the docs point to the observability section of the SageMaker HyperPod EKS workshop.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.2</span><span class="m-title">Two ways to watch clusters and tasks</span><span class="m-sum">The HyperPod observability add-on, or CloudWatch Container Insights.</span></summary>
+        <ul><li>The add-on gives ready-made dashboards for model development tasks and cluster resources.</li><li>It collects from NVIDIA DCGM, Kubernetes node exporters, EFA, the Kubernetes APIs, Kueue and the HyperPod task operators. It sends it all to one store, CloudWatch or Managed Prometheus, and shows it in Managed Grafana.</li><li>Its dashboards cover hardware health and use, each task's CPU, memory, GPU and GPU memory, training restarts, faults and recovery times, and FSx for Lustre metrics.</li><li>Container Insights collects CPU, memory, disk and network metrics, plus diagnostics such as container restart failures. You can set CloudWatch alarms on them.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.3</span><span class="m-title">The workshop's view</span><span class="m-sum">The SageMaker HyperPod EKS workshop opens its observability chapter here.</span></summary>
+        <ul><li>It calls observability a basic part of a well-architected EKS setup. AWS offers CloudWatch, and managed open-source tools: Managed Prometheus, Managed Grafana and the AWS Distro for OpenTelemetry.</li><li>It lists Kubernetes resources in the EKS console, control plane and pod logs through Fluent Bit, Container Insights metrics, and EKS metrics through Managed Prometheus and ADOT.</li><li>The chapter itself covers two of them: Container Insights, and Grafana with Prometheus.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">3.4</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-cluster-observability.html">Observability</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-cluster-observability-cluster.html">Cluster and task observability</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability">Workshop: SageMaker HyperPod EKS, 7. Observability/Profiling</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="observability-addon" data-stop data-c="#FFC777" data-icon="chat" data-title="The observability add-on" data-say="The observability add-on gathers cluster, task and hardware metrics into one store and gives you dashboards for them." data-say2="Newer versions can use CloudWatch as that store, so there is no Prometheus workspace to run." style="--c:#FFC777">
+    <div class="blog-head">
+      <h2>The observability add-on</h2>
+      <p>Choosing a metric store, setting the add-on up from the console or the CLI, its dashboards, custom metrics, and the workshop labs. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-observability-addon.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">4.1</span><span class="m-title">Picking a metric store</span><span class="m-sum">The add-on sends metrics to one store. You choose it at setup.</span></summary>
+        <ul><li>CloudWatch, from version <code>v1.5.0-eksbuild.1</code>: metrics arrive as OpenTelemetry metrics and you query them with PromQL. There is no Prometheus workspace to manage.</li><li>With CloudWatch, logs and host profiles go to the same service. You can query in Query Studio, alarm on PromQL queries and still use Managed Grafana.</li><li>Managed Prometheus works with every version. Versions before <code>v1.5.0-eksbuild.1</code> can only use it.</li><li>The add-on cannot use both stores at once. With either store, logs go to CloudWatch Logs when logging is on.</li><li>From <code>v1.4.0-eksbuild.1</code> it can also collect host profiles and send them to CloudWatch.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.2</span><span class="m-title">Restricted Instance Groups</span><span class="m-sum">On clusters with Restricted Instance Groups, the add-on adapts to their network isolation.</span></summary>
+        <ul><li>Its DaemonSets run on standard and restricted nodes: the node exporter, DCGM exporter, EFA exporter, Neuron monitor and node collector.</li><li>Its Deployments are placed with care for the boundaries between instance groups: the central collector, Kube State Metrics and the Training Metrics Agent.</li><li>Fluent Bit container logs and host profiling are not available on restricted nodes.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.3</span><span class="m-title">Before you install</span><span class="m-sum">Identity Center for Grafana, the Pod Identity Agent, one big enough node, and the right policies.</span></summary>
+        <ul><li>For Managed Grafana, turn on IAM Identity Center in a Region that has Grafana, and create at least one user.</li><li>Install the EKS Pod Identity Agent add-on. The console adds it when it creates a new EKS cluster for you, but it does not check for it when you add observability to an existing cluster. <code>aws eks describe-addon</code> returns <code>ResourceNotFoundException</code> if it is missing.</li><li>Restricted Instance Groups cannot use Pod Identity. They use the instance group's execution role instead, which needs <code>aps:RemoteWrite</code> for Prometheus or <code>cloudwatch:PutMetricData</code> for CloudWatch. Quick setup adds these for you.</li><li>Have at least one node first. The smallest type that works is a <code>4xlarge</code>, so all the add-on's pods fit.</li><li>Your console role needs <code>AmazonSageMakerHyperPodObservabilityAdminAccess</code>, <code>AWSGrafanaWorkspacePermissionManagementV2</code> and <code>AmazonSageMakerFullAccess</code>, plus rights to create the add-on and Grafana roles and to manage Identity Center users.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.4</span><span class="m-title">Quick or custom install</span><span class="m-sum">On the cluster's Dashboard tab, find HyperPod Monitoring &amp; Observability.</span></summary>
+        <ul><li>Quick install picks CloudWatch when the newest add-on version supports it, and installs that version. Otherwise it creates a Prometheus workspace and uses that.</li><li>Custom install lets you pick the metric categories, CloudWatch Logs, host profiling and the metric store. CloudWatch is the default store for a new install.</li><li>Tick the Managed Grafana box to get dashboards, with your own workspace or a new one. Grafana can sit in a different Region from the Prometheus workspace it reads.</li><li>Pick a new or existing service role. With host profiling on, an existing role without <code>cloudwatch:PutProfileRecords</code> gets the warning "This role can't send host profiles".</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.5</span><span class="m-title">Setting it up with the CLI</span><span class="m-sum">Pass configuration values to <code>aws eks create-addon</code> or <code>update-addon</code>.</span></summary>
+        <ul><li><code>metricsDestination</code> is <code>cloudwatch</code> or <code>amp</code>, from <code>v1.5.0-eksbuild.1</code>. <code>profilesProvider.hostProfiling.enabled</code> turns on host profiling, from <code>v1.4.0-eksbuild.1</code>. <code>ampWorkspace</code> names the Prometheus endpoint and ARN. Older versions reject the keys they do not know.</li><li>The add-on is <code>amazon-sagemaker-hyperpod-observability</code>. Its Pod Identity association links your role to the <code>hyperpod-observability-operator-otel-collector</code> service account.</li><li><code>update-addon</code> needs the whole configuration, not just what changed. Read the current values with <code>describe-addon</code>, edit them, and send the full file back. If the file says <code>None</code>, start from <code>{}</code>.</li><li>When you switch stores, new metrics go only to the new one. Old metrics are not copied, and Prometheus keeps its own for the workspace's retention period.</li><li>Going back to Prometheus needs <code>aps:RemoteWrite</code> on your workspace, which a console role made for CloudWatch does not have. If Grafana is configured, the console swaps in the dashboards for the new store the next time you open the cluster's observability page.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.6</span><span class="m-title">The add-on role</span><span class="m-sum">The add-on gets its credentials through EKS Pod Identity.</span></summary>
+        <ul><li>It needs <code>cloudwatch:PutMetricData</code> for CloudWatch metrics, <code>cloudwatch:PutProfileRecords</code> for host profiles and <code>aps:RemoteWrite</code> for Prometheus.</li><li>The recommended managed policies are <code>CloudWatchAgentServerPolicy</code>, which has both CloudWatch actions, and <code>AmazonPrometheusRemoteWriteAccess</code>.</li><li>A new role made by the console allows the two CloudWatch actions.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.7</span><span class="m-title">Metrics in CloudWatch</span><span class="m-sum">The add-on sends to CloudWatch's OpenTelemetry endpoint, with the same metric names as in Prometheus.</span></summary>
+        <ul><li>For example, GPU use is still <code>DCGM_FI_DEV_GPU_UTIL</code>.</li><li>Query with PromQL in Query Studio, through the Prometheus-compatible API at <code>monitoring.&lt;region&gt;.amazonaws.com</code> signed with SigV4, or in Grafana with the <code>CloudWatch OpenTelemetry</code> data source.</li><li>You need <code>cloudwatch:GetMetricData</code> and <code>cloudwatch:ListMetrics</code> to query.</li><li>Each metric carries resource attributes such as the cluster name and ID, the instance group, the host, the namespace and the pod. In PromQL, prefix them with <code>@resource.</code> and quote the label name.</li><li>Set up from the console with Grafana, you get that data source and dashboards with the usual names. The Grafana workspace must run version 12 or later.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.8</span><span class="m-title">The main dashboards</span><span class="m-sum">Open them from the cluster's Dashboard tab with Open dashboard in Grafana.</span></summary>
+        <ul><li>Add Grafana users through IAM Identity Center.</li><li>Task: resource use grouped by parent task, with CPU, GPU, memory and GPU memory over time. Filter by cluster, namespace, task type and pod.</li><li>Training: task counts, success rates and uptime, automatic and manual restarts, faults by type and by time to fix, recovery and detection times, over a trailing 24 hours.</li><li>Inference: active deployments, request rates, success rates and latency, token metrics such as time to first token, pod and node allocation, and errors.</li><li>Cluster: instances, healthy instance share, GPU, memory, network and storage, refreshed every few seconds. Filter by cluster, instance or GPU ID. File system: FSx for Lustre capacity, deduplication savings, IOPS, throughput and client connections.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.9</span><span class="m-title">GPU partition, NCCL and log dashboards</span><span class="m-sum">Three more dashboards for MIG, collective communication and cluster logs.</span></summary>
+        <ul><li>GPU partition: MIG metrics need the latest add-on version. Updating does not disrupt anything and keeps your settings. The metrics include <code>nvidia_mig_instance_count</code>, <code>nvidia_mig_memory_usage</code> and <code>nvidia_mig_compute_utilization</code>.</li><li>NCCL profiler: NCCL metrics next to GPU metrics, from the job down to one GPU. It finds the node or GPU that slows a collective, and whether the slowdown is inside or across nodes. It only shows jobs that load the NCCL profiler.</li><li>Cluster Logs: a CloudWatch-backed view of the cluster's log group. Filter by instance ID, log stream, log level or free text, and see a timeline of events.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.10</span><span class="m-title">Exploring and customizing in Grafana</span><span class="m-sum">Grafana's own tools work on the add-on's metrics.</span></summary>
+        <ul><li>Build PromQL in the query editor, find metrics and labels in the metrics browser, and use templating for dynamic dashboards.</li><li>Run range queries for time series or instant queries for the latest value. Show results as graphs, tables or heatmaps.</li><li>Build dashboards from scratch, import or export them, and use variables instead of fixed values.</li><li>Annotations, library panels, version history and custom links are there too. If you use CloudWatch as the store, the CloudWatch metrics page applies instead.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.11</span><span class="m-title">Your own metrics</span><span class="m-sum">The add-on has hundreds of metrics. For your own, send them through OpenTelemetry from Python.</span></summary>
+        <ul><li>Examples are model-specific numbers, data processing counts or anything your application measures.</li><li>Install <code>opentelemetry-api</code>, <code>opentelemetry-sdk</code> and the OTLP gRPC exporter with pip.</li><li>The example script tags each metric with the pod and node, and sends to <code>hyperpod-otel-collector.hyperpod-observability:4317</code> every second.</li><li>You can make counters, gauges or histograms. They appear in the HyperPod dashboards beside the system metrics, so you can alert on them too.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.12</span><span class="m-title">Workshop: quick and advanced setup</span><span class="m-sum">The SageMaker HyperPod EKS workshop turns the add-on on from the console.</span></summary>
+        <ul><li>First turn on IAM Identity Center and create a user, because Grafana signs users in through it. You also need an EKS-orchestrated cluster.</li><li>The quick lab picks Quick installation on the cluster's Dashboard tab and waits a few minutes for the add-on status to go from Installing to Active. The workshop says this creates new Prometheus and Grafana workspaces. The docs now say Quick install uses CloudWatch when the newest version supports it, and this page follows the docs.</li><li>Then open Grafana and sign in as the Identity Center user. Assign the user to the Grafana workspace as Viewer or Admin first, or sign-in fails with <code>sso.auth.access-denied</code>.</li><li>The advanced lab edits the add-on to turn on extra cluster metrics, either more detail on default groups or groups that are off by default. Custom install does the same for a new setup.</li><li>It also turns on logging, which sends every pod and container log to CloudWatch Logs, and repeats the custom metrics example from the docs.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.13</span><span class="m-title">Workshop: what the dashboards show</span><span class="m-sum">The quick install gives cluster, task, and training and inference dashboards.</span></summary>
+        <ul><li>Cluster metrics: total nodes and GPUs, GPU use and free file system space for the whole cluster. Filter to one host or GPU ID.</li><li>Task metrics: allocation and use per task, such as a <code>PyTorchJob</code> or <code>ReplicaSet</code>, so you can compare GPU use across tasks and see which one to improve.</li><li>Aggregate by namespace, task name or task pod, and filter by namespace, task type, task name, pod or GPU ID.</li><li>Training and inference: auto restart counts, training task resiliency, incoming requests, latency and time to first byte.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">4.14</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-observability-addon.html">Observability add-on</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-addon-setup.html">Setup</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-addon-cloudwatch-metrics.html">Metrics in CloudWatch</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-addon-viewing-dashboards.html">Dashboards</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-addon-exploring-metrics.html">Exploring metrics</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-addon-customizing.html">Customizing dashboards</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-addon-custom-metrics.html">Custom metrics</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-observability-addon">Workshop: SageMaker HyperPod EKS, 2. Observability with Amazon Managed Grafana and Amazon Managed Service for Prometheus</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-observability-addon/01-prerequisites">Workshop: SageMaker HyperPod EKS, a. Prerequisites</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-observability-addon/02-enable-observability-quick">Workshop: SageMaker HyperPod EKS, b. [Easy Setup] Enable SageMaker HyperPod Observability</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-observability-addon/03-advanced-observability">Workshop: SageMaker HyperPod EKS, c. [Advanced Setup] Enable SageMaker HyperPod Observability</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-observability-addon/04-dashboards">Workshop: SageMaker HyperPod EKS, d. What dashboards can I access?</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="observability-metrics" data-stop data-c="#FFE873" data-icon="chat" data-title="Metrics, alerts and troubleshooting" data-say="The add-on's metrics come in nine groups, and not all of them are on by default." data-say2="NCCL metrics find the one slow GPU that holds up a whole job." style="--c:#FFE873">
+    <div class="blog-head">
+      <h2>Metrics, alerts and troubleshooting</h2>
+      <p>The metric groups the add-on publishes, NCCL metrics for training jobs, the alerts it sets up, and how to fix missing metrics. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-cluster-metrics.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">5.1</span><span class="m-title">Nine metric groups</span><span class="m-sum">Some are on by default. Most have extra advanced metrics you can turn on.</span></summary>
+        <ul><li>On by default: training, inference, cluster, instance, accelerated compute and file system metrics.</li><li>Off by default: task governance, scaling and network metrics.</li><li>Inference and file system metrics have no advanced extras. The other seven do.</li><li>Training shows on the Training dashboard, inference on Inference, file system on File system. Cluster, instance and network metrics show on Cluster, and accelerated compute on Task and Cluster.</li><li>Task governance and scaling metrics have no dashboard. Query the Prometheus workspace and build your own.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.2</span><span class="m-title">Training and inference metrics</span><span class="m-sum">Kubeflow and pod metrics by default, plus training operator metrics you can turn on.</span></summary>
+        <ul><li>On by default for training: Kubeflow metrics and Kubernetes pod metrics from kube-state-metrics.</li><li>Off by default, from the training operator: uptime percentage, manual recovery count and downtime, automatic recovery count and downtime, fault counts and fault types, recovery time per fault type, and time spent training.</li><li>On by default for inference, from the inference operator: invocations, errors, concurrent requests, latency and time to first byte.</li><li>TGI and LMI model containers add their own metrics, also on by default.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.3</span><span class="m-title">The other groups</span><span class="m-sum">Where each group's metrics come from.</span></summary>
+        <ul><li>Task governance: Kueue. Scaling: the KEDA operator, admission webhooks and metrics server.</li><li>Cluster: Kubernetes API server metrics, kube-state-metrics (limited by default) and its advanced set.</li><li>Instance: the Prometheus node exporter and cAdvisor container metrics, both on by default.</li><li>Accelerated compute: with MIG on, each GPU partition shows up as its own GPU device, with its own temperature, power, memory and compute metrics.</li><li>Network: the EFA node exporter, off by default.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.4</span><span class="m-title">Metrics on Restricted Instance Groups</span><span class="m-sum">Most groups work on restricted nodes, with a few gaps.</span></summary>
+        <ul><li>Training: yes, but the advanced KPI metrics from the Training Metrics Agent do not come from restricted nodes.</li><li>Inference: no. Inference does not run on Restricted Instance Groups.</li><li>Task governance and scaling: only from standard nodes, if there are any.</li><li>Cluster, instance and file system: yes. Kube State Metrics prefers standard nodes but can run on restricted ones in a cluster that has only those.</li><li>Accelerated compute and network: yes. The Neuron monitor and EFA exporter need advanced mode. Fluent Bit does not run on restricted nodes; their logs reach the Cluster Logs dashboard through the HyperPod platform.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.5</span><span class="m-title">Why NCCL metrics</span><span class="m-sum">A collective finishes only when every rank arrives, so one slow GPU, link or host slows the whole job.</span></summary>
+        <ul><li>That often happens without any error. NCCL metrics help you find the rank, GPU or node at fault.</li><li>The HyperPod NCCL profiler is a plugin that NCCL in your container loads at startup. It times each collective and each send or receive on the GPU.</li><li>It exports bandwidth, run time and wait time per rank through the add-on to CloudWatch. The metrics use the same GPU UUID as the GPU metrics, so you see both side by side.</li><li>You turn it on per job, with no change to your training code. If it cannot send metrics, training goes on. It sends only these metrics, never tensors or model contents.</li><li>You need an EKS cluster with NVIDIA GPUs, the add-on, and NCCL 2.27.5 or later in the container.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.6</span><span class="m-title">Turning NCCL metrics on and off</span><span class="m-sum">The profiler comes as a container image in each supported Region.</span></summary>
+        <ul><li>The image holds the plugin and a default config that sends every 10 seconds. The <code>latest</code> tag moves with each release, so pin the digest to keep what you tested.</li><li>In the job's pod template, add an <code>emptyDir</code> volume and an init container that copies the plugin and config into it. Mount the volume read-only in the training container.</li><li>Set <code>NCCL_PROFILER_PLUGIN</code> and <code>HYPERPOD_NCCL_PROFILER_CONFIG</code>. Set <code>HYPERPOD_JOB_NAME</code> and <code>HYPERPOD_JOB_ID</code>, because the dashboard lists only jobs with a job ID. <code>NODE_NAME</code> and <code>NCCL_DEBUG</code> are recommended.</li><li>Or copy the files into your own training image and only set the variables. Pods on <code>hostNetwork</code> also need <code>dnsPolicy: ClusterFirstWithHostNet</code>, or the collector's name does not resolve.</li><li>To turn it off for a job, remove <code>NCCL_PROFILER_PLUGIN</code>. You can remove the init container and volume too.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.7</span><span class="m-title">Checking NCCL metrics arrive</span><span class="m-sum">Running pods, a loaded plugin, and a PromQL query in Query Studio.</span></summary>
+        <ul><li><code>Init:ErrImagePull</code> or <code>Init:ImagePullBackOff</code> usually means the image is not the one for your cluster's Region.</li><li>With <code>NCCL_DEBUG</code> at <code>INFO</code>, the container log shows a line saying NCCL loaded the HyperPod profiler.</li><li>A few minutes in, query <code>nccl_bus_bandwidth_gbs</code> in CloudWatch Query Studio. These metrics do not show in <code>aws cloudwatch list-metrics</code>.</li><li>If nothing comes, check the NCCL version, that a node collector pod runs on the same node (the profiler only sends to its own node's collector), and the collector's logs for a denied <code>cloudwatch:PutMetricData</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.8</span><span class="m-title">Reading NCCL metrics</span><span class="m-sum">In a healthy job, every rank shows similar times and bandwidth for the same operation and size.</span></summary>
+        <ul><li>Every 10 seconds each series reports its latest finished operation. A rank that finished nothing leaves a gap. Operations under 8 KiB are not measured.</li><li>The metrics are run time, wait time, algorithm bandwidth and bus bandwidth, for collectives and for send and receive. Bus bandwidth lets you compare groups of different sizes, and it matches <code>nccl-tests</code> results.</li><li>One rank with a lower run time than the rest means the others wait for it. Check that GPU's clocks, throttling, heat and errors, and its host for CPU or data loading load.</li><li>Run time rising on every rank at once points to a shared cause, such as the network, a new NCCL algorithm or a change in the workload. Wait time alone does not find the slow rank. A series that stops while the job stops making progress suggests a hang.</li><li>In the NCCL Profiler dashboard, pick a job ID. Filter by host or communicator before opening the per-GPU rows on a big job, because CloudWatch returns at most 500 series per query.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.9</span><span class="m-title">What the profiler costs</span><span class="m-sum">Measured with models up to 13B parameters on two <code>ml.g7.48xlarge</code> nodes.</span></summary>
+        <ul><li>About 1.5 host CPU cores and 150 to 190 MiB of host memory per rank, and no GPU memory.</li><li>Step time did not change while the network was steady. Leave headroom if your job is already CPU-bound on the host.</li><li>If more than 5 seconds of GPU work is queued before a collective, that operation gives no data point, so metrics can stop while training goes on. For <code>nccl-tests</code> with large messages, use <code>-z 1</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.10</span><span class="m-title">Preconfigured alerts</span><span class="m-sum">The add-on turns on default alerts in Grafana's own alerting for early signs of trouble.</span></summary>
+        <ul><li>GPU temperature above 80°C for 5 minutes is a warning. Above 85°C for 1 minute is critical.</li><li>Critical: any ECC double-bit memory error, thermal violations within 5 minutes, any XID error, and a failed MIG configuration.</li><li>Warnings: running at the power limit for 5 minutes, and NVLink recovery errors or more than 10 replay errors.</li><li>Warnings: node disk over 90 percent full, and FSx for Lustre over 80 percent full, each for 5 minutes.</li><li>You can change these or add your own in Grafana.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.11</span><span class="m-title">When metrics are missing</span><span class="m-sum">Check the data source, the add-on, its role and your Prometheus quota.</span></summary>
+        <ul><li>In Grafana, check the Prometheus data source's URL and IAM settings, and that Test connection says the data source is working.</li><li>In the EKS console, the add-on's status must be ACTIVE.</li><li>Find the Pod Identity association for the <code>hyperpod-observability</code> namespace and the collector service account. Its role needs <code>aps:RemoteWrite</code> and CloudWatch Logs actions on the cluster log groups, plus the CloudWatch actions if you use them. Its trust policy must let <code>pods.eks.amazonaws.com</code> assume it, with the right source ARN and account.</li><li>In Service Quotas, check Active series per workspace for your Prometheus workspace, and ask for more if you are at the limit.</li><li>A missing KV cache or intelligent router dashboard means that inference feature is not turned on.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.12</span><span class="m-title">When install or pods fail</span><span class="m-sum">Start from the add-on's health issues, then look at its pods.</span></summary>
+        <ul><li>A failed add-on lists Health issues in the EKS console. Credential problems point to Pod Identity, or to the Pod Identity Agent not running. The manager pod's logs come next, then AWS Support.</li><li>All the add-on's pods are in <code>hyperpod-observability</code>. Look for pending or crash-looping ones, read their logs, then describe the pods, Deployments and DaemonSets.</li><li>Pods stuck pending usually mean the node is too small. Check the smallest node's capacity in the cluster's Compute tab, and use a bigger type if no pods fit.</li><li>Rejected config keys mean the version is too old. <code>ampWorkspace</code> must go when the store is CloudWatch, and is required when it is Prometheus.</li><li>No metrics in CloudWatch means the role lacks <code>cloudwatch:PutMetricData</code>. No host profiles means an old version, profiling off, or a missing <code>cloudwatch:PutProfileRecords</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.13</span><span class="m-title">Troubleshooting Restricted Instance Groups</span><span class="m-sum">Restricted nodes differ in images, logs, DNS and credentials.</span></summary>
+        <ul><li>Image pull errors on restricted nodes: run the latest add-on version, then contact Support. Tolerations for restricted nodes come with <code>v1.0.5-eksbuild.1</code> and later.</li><li><code>kubectl logs</code> does not work on restricted nodes, by design. Use the Cluster Logs dashboard. Fluent Bit not running there is expected too.</li><li>In clusters with standard and restricted nodes, DNS lookups from standard pods can time out when they reach a restricted CoreDNS. Set <code>internalTrafficPolicy: Local</code> on the <code>kube-dns</code> service and restart the node collector pods.</li><li>Missing metrics from restricted nodes: check the execution role has <code>aps:RemoteWrite</code>, that node collectors run there, and that there is one central collector per network boundary.</li><li>The Pod Identity checks do not apply to restricted nodes. They use the instance group's execution role.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">5.14</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-cluster-metrics.html">Cluster metrics</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-nccl-metrics.html">NCCL metrics</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-addon-alerts.html">Preconfigured alerts</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-addon-troubleshooting.html">Troubleshooting</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="container-insights" data-stop data-c="#A6DCF7" data-icon="cloud" data-title="CloudWatch Container Insights" data-say="Container Insights is the CloudWatch way to watch the EKS cluster behind HyperPod." data-say2="One EKS add-on installs it, and the dashboards drill down from cluster to container." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>CloudWatch Container Insights</h2>
+      <p>Installing Container Insights on the EKS cluster, where its logs and dashboards are, and the workshop labs that use it. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-cluster-observability-cluster-cloudwatch-ci.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">6.1</span><span class="m-title">What it gives you</span><span class="m-sum">Metrics and logs from the containers and services on the HyperPod cluster's EKS cluster.</span></summary>
+        <ul><li>CPU, memory, disk and network metrics, and diagnostics such as container restart failures. You can set CloudWatch alarms on them.</li><li>The workshop adds GPU and Neuron use to that list, shown as metrics and logs in the CloudWatch console.</li><li>The full metric list is on the Container Insights EKS metrics page.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.2</span><span class="m-title">Installing it</span><span class="m-sum">Cluster admins install the CloudWatch agent with the CloudWatch Observability EKS add-on or its Helm chart.</span></summary>
+        <ul><li>HyperPod needs version <code>v2.0.1-eksbuild.1</code> or later.</li><li>Afterwards, check that the add-on shows in the EKS cluster's Add-ons tab. The dashboard can take a couple of minutes to load.</li><li>Logs go to log groups named <code>/aws/containerinsights/&lt;eks-cluster-name&gt;/</code>, with performance, host, application and data plane logs.</li><li>For the dashboard, open CloudWatch, choose Insights, then Container Insights, then the EKS cluster, and look at pod or cluster metrics.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.3</span><span class="m-title">Workshop: setting it up</span><span class="m-sum">The SageMaker HyperPod EKS workshop installs it in three steps.</span></summary>
+        <ul><li>Container Insights runs a containerized CloudWatch agent that finds every running container and collects data at each layer. You can dig into it with CloudWatch Logs Insights.</li><li>Make sure the HyperPod execution role has <code>CloudWatchAgentServerPolicy</code>, and attach it if not.</li><li>Create the <code>amazon-cloudwatch-observability</code> add-on on the EKS cluster. It shows as Active in the Add-ons tab.</li><li>Check that the <code>cloudwatch-agent</code> and <code>fluent-bit</code> pods run in the <code>amazon-cloudwatch</code> namespace.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.4</span><span class="m-title">Workshop: the dashboards</span><span class="m-sum">The enhanced view opens with a summary, then lets you narrow down to find the cause.</span></summary>
+        <ul><li>The summary shows clusters, kube-state and control plane metrics, cluster status and alarms. Set CPU and memory thresholds flag the busiest resources.</li><li>Pick the HyperPod cluster under EKS in CloudWatch. Views go from cluster to node to pod to container.</li><li>You can also browse by namespace, service and workload.</li><li>For training, look at GPU use and GPU memory per pod and per node, and EFA metrics such as network and RDMA bytes received.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.5</span><span class="m-title">Workshop tip: CloudWatch Observability with Kueue</span><span class="m-sum">The same add-on, set up for enhanced Container Insights and Kueue metrics.</span></summary>
+        <ul><li>The add-on installs the CloudWatch agent for infrastructure metrics and Fluent Bit for container logs, and turns on CloudWatch Application Signals for application performance data.</li><li>Give the execution role <code>CloudWatchAgentServerPolicy</code> first.</li><li>The example config turns on <code>enhanced_container_insights</code> and <code>kueue_container_insights</code>, plus Application Signals.</li><li>With HyperPod task governance, the dashboard then shows how much each team uses.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">6.6</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-cluster-observability-cluster-cloudwatch-ci.html">Observability with Amazon CloudWatch</a></li><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-cluster-observability-cluster-cloudwatch-ci-access-dashboard.html">Access CloudWatch container insights dashboard</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/01-container-insights">Workshop: SageMaker HyperPod EKS, 1. Amazon CloudWatch Container Insights</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/01-container-insights/01-container-insights">Workshop: SageMaker HyperPod EKS, a. Container Insights setup</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/01-container-insights/02-container-insights-dashboards">Workshop: SageMaker HyperPod EKS, b. Container Insights Dashboards</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/13-tips/06-cloudwatch-observability">Workshop: SageMaker HyperPod EKS, c. CloudWatch Observability</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="prometheus-grafana" data-stop data-c="#BDEBA3" data-icon="db" data-title="The older Prometheus and Grafana setup" data-say="Before the add-on, the workshop built its own Prometheus scraper and imported public Grafana dashboards." data-say2="The workshop now marks this as the old way and points to the add-on." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>The older Prometheus and Grafana setup</h2>
+      <p>The SageMaker HyperPod EKS workshop's hand-built monitoring stack, with dashboards for Kubernetes, GPUs, EFA and FSx for Lustre. <a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-prometheus-grafana">Open the workshop page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">7.1</span><span class="m-title">The old way</span><span class="m-sum">The workshop says this is the old way to run observability on HyperPod EKS.</span></summary>
+        <ul><li>For the current, managed way, it points to the observability add-on (branch 4).</li><li>This setup sends cluster and node metrics to Managed Prometheus and shows them in Managed Grafana, including GPU use and EFA metrics.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.2</span><span class="m-title">Building the stack</span><span class="m-sum">A CloudFormation stack, a managed Prometheus scraper, and Grafana users.</span></summary>
+        <ul><li>Turn on IAM Identity Center first, because Grafana signs users in with it.</li><li>Deploy the <code>Hyperpod-grafana-stack</code> CloudFormation stack, which makes the Prometheus and Grafana workspaces.</li><li>Set the EKS API endpoint access to public and private. The change takes about 10 minutes.</li><li>In the Managed Prometheus console, create a scraper. Point it at the EKS cluster, two public subnets and the compute nodes' security group, and paste the custom scrape config: a 30-second interval over API servers, nodes, cAdvisor, service endpoints and pods. It can take 20 minutes to turn active.</li><li>In Managed Grafana, assign Identity Center users to the workspace. New users are Viewers with read-only rights, and you can make them Admins.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.3</span><span class="m-title">Connecting Grafana to Prometheus</span><span class="m-sum">Add the Prometheus workspace as a Grafana data source.</span></summary>
+        <ul><li>Get the Grafana URL from the stack's outputs and sign in.</li><li>Under Apps, AWS Data Sources, pick Managed Prometheus, the Region and the stack's workspace, and add it.</li><li>Rename the data source <code>hyperpod-eks-observability</code>, then save and test.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.4</span><span class="m-title">The Kubernetes dashboard</span><span class="m-sum">Import a public Grafana dashboard for the EKS cluster.</span></summary>
+        <ul><li>Import dashboard 3119 from grafana.com and pick the Prometheus data source.</li><li>It then shows the EKS cluster's metrics.</li><li>You can also build your own dashboard with PromQL panels on the same data source.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.5</span><span class="m-title">The GPU dashboard</span><span class="m-sum">The NVIDIA GPU Operator brings the DCGM exporter, and dashboard 12239 shows its metrics.</span></summary>
+        <ul><li>Install the GPU Operator with Helm into the <code>gpu-operator</code> namespace, with the driver, toolkit and MIG manager off and node feature discovery on.</li><li>Import the NVIDIA DCGM Exporter dashboard, ID 12239.</li><li>It shows GPU use, temperatures, power, memory, fan speeds and ECC errors.</li><li>The metrics include SM and memory clocks, PCIe retries, XID errors, frame buffer memory used and free, NVLink bandwidth and remapped rows.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.6</span><span class="m-title">The EFA dashboard</span><span class="m-sum">Build an EFA node exporter, run it on every node, and import dashboard 23514.</span></summary>
+        <ul><li>Build the <code>efa-node-exporter</code> image from the awsome-distributed-training repo and push it to ECR. Do not tag it <code>latest</code>.</li><li>Install the Prometheus node exporter Helm chart with the repo's values. You get one pod per node and a service on port 9100.</li><li>Port-forward the service and fetch <code>/metrics</code> to see the <code>node_amazonefa_</code> counters.</li><li>These counters should rise while a job runs. If they stay flat, traffic is not going over EFA.</li><li>Dashboard 23514 shows EFA errors, traffic, RDMA reads and writes, port lifespan and keep-alive packets. Remove the exporter with <code>helm uninstall</code>.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">7.7</span><span class="m-title">The FSx for Lustre dashboard</span><span class="m-sum">Dashboard 20906 reads FSx metrics from CloudWatch, not Prometheus.</span></summary>
+        <ul><li>Set its data source to CloudWatch, in the Region of your file system.</li><li>It shows bytes and operations read and written, metadata operations and free storage.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">7.8</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-prometheus-grafana">Workshop: SageMaker HyperPod EKS, [Deprecated] 2. Prometheus/Grafana Dashboards</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-prometheus-grafana/01-prometheus-grafana-setup">Workshop: SageMaker HyperPod EKS, a. Prometheus/Grafana setup</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-prometheus-grafana/02-grafana-dashboard">Workshop: SageMaker HyperPod EKS, b. Grafana Dashboard Setup</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-prometheus-grafana/03-eks-metrics">Workshop: SageMaker HyperPod EKS, c. Kubernetes Cluster Monitoring Dashboard</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-prometheus-grafana/04-dcgm-exporter">Workshop: SageMaker HyperPod EKS, d. DCGM Exporter Dashboard</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-prometheus-grafana/05-efa-exporter">Workshop: SageMaker HyperPod EKS, e. EFA Metrics Dashboard</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/02-prometheus-grafana/06-fsx-exporter">Workshop: SageMaker HyperPod EKS, f. Fsx Lustre Metrics Dashboard</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="model-observability" data-stop data-c="#FFB3CF" data-icon="robot" data-title="Model observability and MLflow" data-say="For insight into the model itself, HyperPod EKS clusters connect to SageMaker managed MLflow." data-say2="Admins set up the tracking server and access, and scientists log to it from their training scripts." style="--c:#FFB3CF">
+    <div class="blog-head">
+      <h2>Model observability and MLflow</h2>
+      <p>Connecting training jobs on an EKS cluster to a SageMaker MLflow tracking server, and the workshop labs that do it. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-cluster-observability-model.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">8.1</span><span class="m-title">The admin side</span><span class="m-sum">A cluster admin creates the tracking server and lets the training pods reach it.</span></summary>
+        <ul><li>Create a SageMaker AI MLflow tracking server with the AWS CLI.</li><li>Make sure the HyperPod execution role has <code>eks-auth:AssumeRoleForPodIdentity</code>, and install the <code>eks-pod-identity-agent</code> add-on if it is missing.</li><li>Create a role, <code>hyperpod-mlflow-role</code> in the example, that <code>pods.eks.amazonaws.com</code> can assume.</li><li>Give it the <code>sagemaker-mlflow</code> actions on the tracking server, and <code>s3:PutObject</code> on its bucket. The server already writes to S3, but MLflow uploads big artifacts straight to S3.</li><li>Create a service account in <code>kubeflow</code>, and a Pod Identity association between it and the role.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.2</span><span class="m-title">The data scientist side</span><span class="m-sum">The training script and image send metrics to the server.</span></summary>
+        <ul><li>At the top of the script, set the tracking URI from the <code>MLFLOW_TRACKING_ARN</code> variable and turn on <code>mlflow.autolog()</code>.</li><li>Install <code>mlflow</code> and <code>sagemaker-mlflow</code> in the image, and push it to ECR.</li><li>In the HyperPod CLI job file, set the service account and the tracking server ARN. The example also requires <code>Schedulable</code> nodes and prefers ones that passed deep health checks.</li><li>Start the job with <code>hyperpod start-job</code>.</li><li>Make a presigned URL for the tracking server with the AWS CLI, and open it to follow the run.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.3</span><span class="m-title">Workshop: managed MLflow</span><span class="m-sum">The SageMaker HyperPod EKS workshop explains the three parts of managed MLflow.</span></summary>
+        <ul><li>The tracking server is a standalone HTTP server with REST endpoints for runs and experiments. You can create it in Studio or with the AWS CLI.</li><li>The metadata store keeps experiment names, run IDs, parameters, metrics, tags and artifact locations.</li><li>The artifact store is an S3 bucket for models, datasets, logs and plots.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.4</span><span class="m-title">Workshop: setting up access</span><span class="m-sum">The workshop grants access a different way from the docs.</span></summary>
+        <ul><li>It creates the tracking server from the docs, then an IAM OIDC provider for the EKS cluster.</li><li>It makes a policy with all <code>sagemaker-mlflow</code> actions and the tracking server actions, then binds it to a <code>sagemaker-mlflow-sa</code> service account in <code>kubeflow</code> with <code>eksctl</code>.</li><li>The docs use EKS Pod Identity and a narrower list of actions instead. This page follows the docs.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">8.5</span><span class="m-title">Workshop: tracking an experiment</span><span class="m-sum">The SageMaker MLflow plugin signs MLflow calls with SigV4, so you connect with the server's ARN.</span></summary>
+        <ul><li>Install <code>mlflow</code> 2.13.2 and <code>sagemaker-mlflow</code> 0.1.0 in the image.</li><li>Add the service account to the job spec.</li><li>Set the tracking URI to the server ARN, then log a metric inside a run.</li><li>View the results in the tracking server's UI.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">8.6</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-cluster-observability-model.html">Model observability</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/03-mlflow">Workshop: SageMaker HyperPod EKS, 3. SageMaker Managed MLflow</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/03-mlflow/05-sagemaker-managed-mlflow">Workshop: SageMaker HyperPod EKS, a. Setup MLflow tracking server on SageMaker</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/03-mlflow/06-track-experiments">Workshop: SageMaker HyperPod EKS, b. Track experiments with Mlflow</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="profiling" data-stop data-c="#FFC777" data-icon="wrench" data-title="Profiling" data-say="Host profiling samples what the CPUs on your nodes are doing and sends it to CloudWatch." data-say2="For the GPU side, the workshop profiles a training job with NVIDIA Nsight Systems." style="--c:#FFC777">
+    <div class="blog-head">
+      <h2>Profiling</h2>
+      <p>Host profiling with the observability add-on, and a workshop lab that profiles training with Nsight Systems. <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-addon-host-profiling.html">Read the AWS docs page</a></p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">9.1</span><span class="m-title">What host profiling is</span><span class="m-sum">The add-on samples CPU stack traces of the processes on your nodes and sends them to CloudWatch.</span></summary>
+        <ul><li>It helps you find performance problems in your workloads.</li><li>It only sees code on the CPU, not on the GPU.</li><li>It needs add-on version <code>v1.4.0-eksbuild.1</code> or later. Profiles always go to CloudWatch, whatever the metric store.</li><li>Nodes in Restricted Instance Groups are not profiled.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.2</span><span class="m-title">How it works on the node</span><span class="m-sum">An eBPF profiler runs inside the add-on's node collector pod.</span></summary>
+        <ul><li>It samples every process on the node 20 times a second and sends profiles every 60 seconds. It uses a few hundredths of a CPU core.</li><li>The pod gets the host process namespace, read-only <code>/sys</code> and a set of Linux capabilities such as <code>BPF</code> and <code>PERFMON</code>. It runs as root, but it is not privileged and cannot escalate.</li><li>The add-on adds 512 MiB to the pod's memory request and limit, so the defaults go from 512 MiB to 1 GiB and from 1 GiB to 1.5 GiB.</li><li>If you set your own memory values for the node collector, the add-on uses them as they are, so add about 512 MiB yourself.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.3</span><span class="m-title">Finding a job's profiles</span><span class="m-sum">Each profile is tagged with a service name and a host name.</span></summary>
+        <ul><li><code>service.name</code> is the job's name, read from the pod's job labels, such as the Kubeflow or <code>HPJob</code> label. Processes outside a job get <code>host-system</code>.</li><li><code>host.name</code> is the node.</li><li>In the CloudWatch console, choose Profiles, then the service with your job's name.</li><li>Every node sends every 60 seconds, so CloudWatch quotas limit how many nodes you can profile per account and Region. The profiles may cost CloudWatch charges.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.4</span><span class="m-title">Turning it on and off</span><span class="m-sum">At install, from the cluster's Dashboard tab, from the CLI, or from CloudWatch.</span></summary>
+        <ul><li>Tick Enable host profiling at install, or later under Actions, Edit on the observability card of the Dashboard tab.</li><li>From the CLI, set <code>profilesProvider.hostProfiling.enabled</code> in the full add-on configuration and send it with <code>update-addon</code>.</li><li>The add-on role needs <code>cloudwatch:PutProfileRecords</code>.</li><li>In CloudWatch's HyperPod Insights, the Workload tab has Profile CPU (eBPF) for a job. That turns profiling on for the whole cluster, not one job, until you turn it off. Your console role needs some EKS add-on describe and update actions for it.</li><li>It works in Regions that have both the add-on and CloudWatch Profiles.</li></ul>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">9.5</span><span class="m-title">Workshop: Nsight Systems</span><span class="m-sum">Nsight Systems profiles CPU and GPU work across nodes, for distributed training and inference.</span></summary>
+        <ul><li>You can add your own markers in code to see application-level steps in the profile.</li><li>The lab uses the FSDP sample app, saves reports to FSx for Lustre, and opens them in the Nsight Systems app on your own machine.</li><li>Install NVIDIA's Devtools Sidecar Injector with Helm, so you can profile without changing the training image. Its values name the FSx volume, the Nsight options and which processes to profile, here <code>torchrun</code>.</li><li>Label the worker pods <code>nvidia-devtools-sidecar-injector: enabled</code>. With the example's delay and duration, capture starts 150 seconds after launch and lasts 180 seconds.</li><li>Copy a report off the pod with <code>kubectl cp</code> and open it in the app. To stop, remove the label. To remove the injector, run <code>helm uninstall</code>.</li></ul>
+      </details></li>
+      <li><details class="method sources">
+        <summary><span class="m-num">9.6</span><span class="m-title">Sources</span><span class="m-sum">The AWS documentation and workshop pages this branch summarises.</span></summary>
+        <ul><li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/hyperpod-observability-addon-host-profiling.html">Host profiling</a></li><li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/07-observability/04-nvidia-nsight">Workshop: SageMaker HyperPod EKS, 4. Profiling with Nvidia Nsight</a></li></ul>
+      </details></li>
+    </ul>
+  </section>
+  <footer class="wrap" id="contact" data-stop data-c="#FFB3CF" data-icon="mail" data-title="End of the road" data-say="Thanks for making it this far. If any of this helped you, drop me a line at morteza.kiadi@gmail.com." data-say2="More of my work is on my about-me page.">
+    <div class="foot">
+      <div>
+        <h2>Let's talk</h2>
+        <p>If you're working on agents, LLM infrastructure or Kubernetes, I'd like to hear about it. Email is the best way to reach me: <a href="mailto:morteza.kiadi@gmail.com">morteza.kiadi@gmail.com</a>.</p>
+      </div>
+      <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+        <span class="note-title">More of my work</span>
+        <span class="note-body">AI research notes, Kubernetes deep dives and platform designs.</span>
+        <span class="note-cta">Visit my page</span>
+      </a>
+    </div>
+    <p class="fine">Morteza Kiadi, 2026. A summary in my own words of the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a> and three AWS workshops. The source for this site lives in the <a href="https://github.com/mortezakiadi/HyperPod">HyperPod repo</a>.</p>
+  </footer>
+</main>
+
+<div class="triplog off" aria-live="polite"><span class="face tl-face" aria-hidden="true"><img src="../assets/avatar.png" width="360" height="360" alt=""><img class="blink" src="../assets/avatar-blink.png" width="360" height="360" alt=""></span><span class="tl-num"></span><span class="tl-title"></span><span class="tl-body"></span></div>
+<script src="../assets/road.js"></script>
+
+<script>
+  // Open all and Close all buttons for each branch
+  document.querySelectorAll(".tree-tools").forEach(function (t) {
+    var list = t.nextElementSibling;
+    t.querySelector("[data-open]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = true; }); };
+    t.querySelector("[data-close]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = false; }); };
+  });
+</script>
+</body>
+</html>
