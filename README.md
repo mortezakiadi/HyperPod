@@ -15,6 +15,7 @@ A plain-words summary of the [AWS SageMaker HyperPod documentation](https://docs
 | [EKS clusters](eks-clusters/index.html) | 36 | 21 | Creating and managing EKS-orchestrated clusters: setup, the console and CLI, custom AMIs, storage, labels, capacity and autoscaling. |
 | [Training on EKS](eks-training/index.html) | 34 | 29 | Running training jobs on EKS clusters: the HyperPod CLI and kubectl, the training operator, elastic and checkpointless training, tiered checkpoints and GPU partitions. |
 | [Resiliency and observability on EKS](eks-resiliency-observability/index.html) | 26 | 26 | How EKS clusters find and fix bad nodes, and how to watch clusters, tasks and models. |
+| [Task governance and usage reports](task-governance/index.html) | 21 | 14 | Sharing a cluster between teams: compute quotas, priorities, borrowing and preemption, and reports of who used what. |
 
 ## How it is built
 
