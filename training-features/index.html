@@ -94,7 +94,7 @@
         <summary><span class="m-num">1.1</span><span class="m-title">Flexible training plans</span><span class="m-sum">Reserved capacity for training, chosen per instance group when you create it.</span></summary>
         <div class="m-body">
           <p>In the console, each instance group's capacity is either "Flexible Training Plan" or "On-Demand or Reserved". In the API it is a <code>TrainingPlanArn</code> on the instance group. That is all my sources say about plans; how a plan is bought is on a training-plans page I did not read.</p>
-          <p>One limit worth knowing: managed Karpenter supports only on-demand capacity, not instance groups with a training plan or reserved capacity.</p>
+          <p>One limit worth knowing: managed Karpenter does not support instance groups with a training plan or reserved capacity.</p>
         </div>
       </details></li>
       <li><details class="method">

@@ -174,7 +174,7 @@
     <figure class="sketch-fig">
       <svg class="sketch" viewBox="0 0 720 300" role="img" aria-labelledby="res-lab-title res-lab-desc">
         <title id="res-lab-title">The node-health-status label and how it changes</title>
-        <desc id="res-lab-desc">Four sticky notes for the values of the label sagemaker.amazonaws.com/node-health-status. Unschedulable, while deep checks run, has an arrow to Schedulable when they pass. From Schedulable, two arrows lead to UnschedulablePendingReboot and UnschedulablePendingReplacement when the agent finds a fault. A dashed arrow from each of those two leads back to Schedulable, labelled: after the reboot or the new node.</desc>
+        <desc id="res-lab-desc">Four sticky notes for the values of the label sagemaker.amazonaws.com/node-health-status. Unschedulable, while deep checks run, has an arrow to Schedulable when they pass. From Schedulable, two arrows lead to UnschedulablePendingReboot and UnschedulablePendingReplacement when the agent finds a fault. A dashed arrow from each of those two leads back to Schedulable, one over the top and one along the bottom, and the bottom one is labelled: after the reboot or the new node.</desc>
         <text class="s pop" style="--d:.1s" x="20" y="26">sagemaker.amazonaws.com/node-health-status</text>
         <rect class="pop f-yellow" style="--d:.3s" x="20" y="60" width="190" height="70"/>
         <text class="t pop" style="--d:.35s" x="32" y="90">Unschedulable</text>
@@ -192,6 +192,7 @@
         <text class="s pop" style="--d:.95s" x="482" y="226">fault, needs a new node</text>
         <path class="draw red" pathLength="1" style="--d:1s" d="M444 84 L464 76 M452 72 L466 76 L456 86"/>
         <path class="draw red" pathLength="1" style="--d:1.05s" d="M420 134 C 430 170, 440 196, 464 202 M452 194 L466 202 L452 208"/>
+        <path class="dashed" d="M600 38 C 590 6, 440 6, 420 56"/>
         <path class="dashed" d="M586 244 C 560 290, 380 290, 362 136"/>
         <text class="s pop" style="--d:1.2s" x="300" y="290">after the reboot or the new node</text>
         <text class="note-text pop" style="--d:1.25s" x="20" y="200">both pink ones are</text>
