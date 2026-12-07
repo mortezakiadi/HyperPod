@@ -513,3 +513,36 @@ section.stop, footer.stop { padding-inline: 0; max-width: none; }
 .tree-tools button { font: inherit; color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px; padding: .3rem .9rem; cursor: pointer; }
 /* Inline code inside tree items (EKS best practices pages) */
 .method code { font-size: .92em; background: rgba(31, 42, 77, .07); padding: 0 .25em; border-radius: 3px; }
+/* HyperPod notes: diagrams, snippets, lab output */
+/* Hand-drawn diagrams: the aboutme stack style, centred inside a white figure */
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+figure.sketch-fig { margin: 0 0 clamp(1.8rem, 4vw, 2.6rem); padding: 1rem clamp(.6rem, 2vw, 1.4rem) .8rem; background: #fff; box-shadow: 0 1px 1px rgba(31, 42, 77, .08), 0 18px 28px -20px rgba(31, 42, 77, .5); }
+figure.sketch-fig figcaption { margin-top: .5rem; font-family: var(--hand); font-size: 1.05rem; line-height: 1.35; color: var(--ink-soft); text-align: center; }
+.sketch { display: block; width: 100%; max-width: 46rem; height: auto; margin: 0 auto; overflow: visible; }
+.sketch .draw { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; filter: url(#rough); }
+.sketch .draw.thin { stroke-width: 1.9; }
+.sketch .draw.brace, .sketch .draw.red { stroke: var(--red); stroke-width: 3; }
+.sketch .dashed { fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-dasharray: 7 7; stroke-linecap: round; }
+.sketch .t { font-family: var(--hand); font-weight: 700; font-size: 22px; fill: var(--ink); }
+.sketch .s { font-family: var(--hand); font-size: 17px; fill: var(--ink-soft); }
+.sketch .note-text { font-family: var(--hand); font-weight: 700; font-size: 19px; fill: var(--red); }
+.sketch .mid { text-anchor: middle; }
+/* Paragraphs, lists and snippets inside tree items (same look as the EKS best practices pages) */
+.method .m-body { padding: 0 1.2rem 1rem 4.4rem; }
+.method .m-body > p { margin: 0 0 .6rem; line-height: 1.45; font-size: .97rem; }
+.method .m-body > ul { padding: 0 0 0 1.1rem; margin: 0 0 .6rem; }
+.method code { overflow-wrap: anywhere; }
+.method pre, .blog pre { margin: 0 0 1rem; padding: .7rem .9rem; max-width: 100%; overflow-x: auto; background: rgba(31, 42, 77, .06); border-left: 3px solid var(--c, var(--ink)); border-radius: 3px; }
+.method pre code, .blog pre code { display: block; padding: 0; background: none; border-radius: 0; font: .85rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow-wrap: normal; }
+.my-take { border-left: 3px solid var(--red); padding-left: .7rem; }
+/* Lab output: real command output, quoted from the redacted lab logs */
+pre.out { background: #fff; border: 2px dashed var(--ink-soft); border-left: 2px dashed var(--ink-soft); }
+/* Sources at the end of every page */
+ul.source-list { margin: 0; padding-left: 1.1rem; max-width: 62ch; }
+ul.source-list li { margin-bottom: .55rem; line-height: 1.4; }
+ul.source-list a { text-decoration-thickness: 1px; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.blog > p.para { max-width: 62ch; margin: 0 0 1.2rem; }
+@media (max-width: 640px) {
+  .method .m-body { padding-left: 1rem; padding-right: 1rem; }
+  figure.sketch-fig { padding: .6rem .3rem .6rem; }
+}

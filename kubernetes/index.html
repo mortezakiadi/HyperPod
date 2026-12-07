@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HyperPod and Kubernetes | SageMaker HyperPod notes</title>
+<meta name="description" content="HyperPod and Kubernetes: my notes from learning SageMaker HyperPod, with drawings.">
+<meta property="og:title" content="SageMaker HyperPod: my notes">
+<meta property="og:description" content="My notes from learning SageMaker HyperPod: why it exists, how it sits on Kubernetes and Slurm, what it adds, with drawings.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+  <nav class="wrap menu" aria-label="Site">
+    <a href="../index.html">All topics</a>
+    <a href="https://mortezakiadi.github.io/aboutme/">About me</a>
+    <a href="https://github.com/mortezakiadi/HyperPod">Source on GitHub</a>
+    <a href="#contact">Contact me</a>
+  </nav>
+  <header class="wrap hero page-hero">
+    <div>
+      <a class="back" href="../index.html">&larr; Back to my HyperPod notes</a>
+      <h1>SageMaker HyperPod: HyperPod and Kubernetes</h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true">
+        <path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/>
+      </svg>
+      <p class="lede">This was the part I most wanted to get straight: when HyperPod runs with Amazon EKS, who runs what? My notes on the split between EKS, HyperPod and me, where the nodes actually live, and what HyperPod puts on top of a plain EKS cluster.</p>
+    </div>
+  </header>
+  <svg class="defs" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+  <section class="wrap blog" id="split" data-stop data-c="#A6DCF7" data-icon="nodes" data-title="Who manages what" data-say="EKS runs the control plane, HyperPod runs the nodes, and I run everything in between." data-say2="The network, the add-ons and the jobs are still mine." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>Who manages what</h2>
+      <p>Three columns I drew to stop mixing up the two services.</p>
+    </div>
+    <figure class="sketch-fig">
+      <svg class="sketch" viewBox="0 0 720 330" role="img" aria-labelledby="k8s-who-title k8s-who-desc">
+        <title id="k8s-who-title">Who manages what on HyperPod with EKS</title>
+        <desc id="k8s-who-desc">Three hand-drawn columns. The first, EKS, lists: the API server, scheduling and cluster data, control plane uptime, and add-ons like the VPC CNI and CoreDNS. The second, HyperPod, lists: the instances, health checks and agents, reboot or replace nodes, and a node AMI for each Kubernetes version. The third, me, lists: VPC, subnets and security group, the Helm chart and add-ons, jobs and manifests, updating node software, and who can reach the API.</desc>
+        <rect class="pop f-blue" style="--d:.3s" x="22" y="20" width="214" height="290"/>
+        <path class="draw" pathLength="1" style="--d:0s" d="M16 14 L232 16 L234 306 L18 308 Z"/>
+        <text class="t pop" style="--d:.3s" x="34" y="52">EKS</text>
+        <g class="pop" style="--d:.4s">
+          <text class="s" x="34" y="92">the API server</text>
+          <text class="s" x="34" y="126">scheduling and</text>
+          <text class="s" x="34" y="148">cluster data</text>
+          <text class="s" x="34" y="182">control plane uptime</text>
+          <text class="s" x="34" y="216">add-ons: VPC CNI,</text>
+          <text class="s" x="34" y="238">CoreDNS, kube-proxy</text>
+        </g>
+        <rect class="pop f-green" style="--d:.5s" x="256" y="20" width="214" height="290"/>
+        <path class="draw" pathLength="1" style="--d:.2s" d="M252 16 L468 14 L470 308 L250 306 Z"/>
+        <text class="t pop" style="--d:.5s" x="268" y="52">HyperPod</text>
+        <g class="pop" style="--d:.6s">
+          <text class="s" x="268" y="92">the instances</text>
+          <text class="s" x="268" y="126">health checks and</text>
+          <text class="s" x="268" y="148">its agents</text>
+          <text class="s" x="268" y="182">reboot or replace</text>
+          <text class="s" x="268" y="204">bad nodes</text>
+          <text class="s" x="268" y="238">node AMI to match</text>
+          <text class="s" x="268" y="260">the K8s version</text>
+        </g>
+        <rect class="pop f-yellow" style="--d:.7s" x="490" y="20" width="214" height="290"/>
+        <path class="draw" pathLength="1" style="--d:.4s" d="M486 14 L702 16 L704 306 L484 308 Z"/>
+        <text class="t pop" style="--d:.7s" x="502" y="52">Me</text>
+        <g class="pop" style="--d:.8s">
+          <text class="s" x="502" y="92">VPC, subnets, SG</text>
+          <text class="s" x="502" y="126">the Helm chart</text>
+          <text class="s" x="502" y="160">jobs and manifests</text>
+          <text class="s" x="502" y="194">node software after</text>
+          <text class="s" x="502" y="216">an EKS upgrade</text>
+          <text class="s" x="502" y="250">who can reach the</text>
+          <text class="s" x="502" y="272">API, and egress</text>
+        </g>
+      </svg>
+      <figcaption>The yellow column was the surprise: HyperPod looks after the machines, not my cluster's setup.</figcaption>
+    </figure>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">1.1</span><span class="m-title">EKS: the control plane</span><span class="m-sum">EKS runs Kubernetes itself, and the HyperPod instances join it as worker nodes.</span></summary>
+        <div class="m-body">
+          <p>The workshop's resource list puts it plainly: the EKS cluster is the orchestrator for the HyperPod compute nodes, and users send work to the Kubernetes API endpoint that EKS exposes. EKS keeps the control plane available and scaled, as it does for any EKS cluster.</p>
+          <p>The usual EKS add-ons still apply: kube-proxy, CoreDNS, the VPC CNI, Pod Identity, the FSx and S3 CSI drivers, the CloudWatch agent and others. The VPC CNI is the only CNI HyperPod supports, at version 1.18.3 or later.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.2</span><span class="m-title">HyperPod: the machines and their health</span><span class="m-sum">HyperPod creates the instances, checks them, labels them and repairs them.</span></summary>
+        <div class="m-body">
+          <p>The instance groups are created as HyperPod instance groups and then added to the EKS cluster on their own. HyperPod also picks the AMI that matches the EKS cluster's Kubernetes version.</p>
+          <p>The health side (checks, agents, labels, recovery) has its own page: <a href="../resiliency/index.html">How HyperPod heals a run</a>.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.3</span><span class="m-title">Me: the network, the add-ons and the jobs</span><span class="m-sum">The docs say the Kubernetes side stays user-managed, so access and egress are my problem.</span></summary>
+        <div class="m-body">
+          <p>The EKS overview has a note I'd underline: orchestration through the EKS control plane is user-managed, so you should keep API server access least-privilege and secure the cluster's network egress.</p>
+          <p>Beyond that I own the VPC and subnets, the HyperPod Helm chart (below), storage such as FSx for Lustre, and the jobs.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.4</span><span class="m-title">Versions move separately</span><span class="m-sum">Upgrading EKS does not upgrade the HyperPod nodes; that is a second step.</span></summary>
+        <div class="m-body">
+          <p>The docs list Kubernetes 1.31 to 1.37 as supported. After an EKS version upgrade the nodes keep their old version until you run <code>UpdateClusterSoftware</code>:</p>
+          <pre><code>aws sagemaker update-cluster-software --cluster-name my-cluster</code></pre>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="where" data-stop data-c="#BDEBA3" data-icon="net" data-title="Where the nodes live" data-say="The nodes run on HyperPod's side and plug into my subnet through network interfaces." data-say2="That is why the subnet has to be private and big." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>Where the nodes live</h2>
+      <p>The detail that took me longest: the instances are not in my EC2 console.</p>
+    </div>
+    <figure class="sketch-fig">
+      <svg class="sketch" viewBox="0 0 720 380" role="img" aria-labelledby="k8s-where-title k8s-where-desc">
+        <title id="k8s-where-title">The EKS control plane and the HyperPod nodes</title>
+        <desc id="k8s-where-desc">On the left, a box for my AWS account holds a VPC with private subnets. Inside it are the EKS control plane, reached by me with kubectl, and a large private subnet that holds network interfaces, drawn as small squares. On the right, a box for the HyperPod side, which I read as an account HyperPod owns, holds three nodes, each running a small health agent. Dashed lines run from each node across the boundary to a network interface in my subnet, labelled cross-account ENIs.</desc>
+        <path class="draw" pathLength="1" style="--d:0s" d="M16 40 L396 42 L398 364 L14 362 Z"/>
+        <text class="t pop" style="--d:.2s" x="30" y="30">My AWS account</text>
+        <path class="dashed" d="M36 70 L380 72 L378 346 L38 344 Z"/>
+        <text class="s pop" style="--d:.3s" x="50" y="94">VPC, private subnets</text>
+        <rect class="pop f-blue" style="--d:.4s" x="54" y="116" width="164" height="92"/>
+        <path class="draw thin" pathLength="1" style="--d:.35s" d="M50 112 L220 114 L222 210 L52 208 Z"/>
+        <text class="t pop" style="--d:.45s" x="66" y="146">EKS control</text>
+        <text class="t pop" style="--d:.45s" x="66" y="172">plane</text>
+        <text class="s pop" style="--d:.45s" x="66" y="196">API server</text>
+        <rect class="pop f-yellow" style="--d:.5s" x="240" y="116" width="122" height="210"/>
+        <path class="draw thin" pathLength="1" style="--d:.45s" d="M236 112 L364 114 L362 328 L238 326 Z"/>
+        <text class="s pop" style="--d:.55s" x="250" y="142">private /16</text>
+        <text class="s pop" style="--d:.55s" x="250" y="162">subnet</text>
+        <g class="pop" style="--d:.6s">
+          <rect class="f-pink" x="320" y="186" width="22" height="22"/>
+          <rect class="f-pink" x="320" y="236" width="22" height="22"/>
+          <rect class="f-pink" x="320" y="286" width="22" height="22"/>
+          <text class="s" x="250" y="230">ENIs</text>
+        </g>
+        <text class="t pop" style="--d:.65s" x="60" y="262">me</text>
+        <path class="draw thin" pathLength="1" style="--d:.7s" d="M96 248 C 110 238, 128 226, 132 214 M122 220 L132 212 L136 226"/>
+        <text class="s pop" style="--d:.75s" x="60" y="330">kubectl</text>
+        <path class="draw" pathLength="1" style="--d:.8s" d="M450 40 L706 42 L704 364 L452 362 Z"/>
+        <text class="t pop" style="--d:.85s" x="462" y="30">HyperPod's side</text>
+        <g class="pop" style="--d:.9s">
+          <rect class="f-green" x="560" y="180" width="128" height="48"/>
+          <rect class="f-green" x="560" y="236" width="128" height="48"/>
+          <rect class="f-green" x="560" y="292" width="128" height="48"/>
+          <text class="s" x="572" y="210">node</text>
+          <text class="s" x="572" y="266">node</text>
+          <text class="s" x="572" y="322">node</text>
+          <circle class="f-orange" cx="664" cy="204" r="12"/>
+          <circle class="f-orange" cx="664" cy="260" r="12"/>
+          <circle class="f-orange" cx="664" cy="316" r="12"/>
+        </g>
+        <text class="s pop" style="--d:.95s" x="470" y="100">the instances run</text>
+        <text class="s pop" style="--d:.95s" x="470" y="122">here (my reading)</text>
+        <text class="s pop" style="--d:.95s" x="600" y="150">agent</text>
+        <path class="draw thin" pathLength="1" style="--d:.98s" d="M640 154 L660 190"/>
+        <path class="dashed" d="M560 204 C 480 204, 420 198, 344 197"/>
+        <path class="dashed" d="M560 260 C 480 260, 420 248, 344 247"/>
+        <path class="dashed" d="M560 316 C 480 316, 420 298, 344 297"/>
+        <text class="note-text pop" style="--d:1.1s" x="412" y="356">cross-account ENIs</text>
+      </svg>
+      <figcaption>kubectl talks to EKS as usual. The nodes sit on HyperPod's side and reach my VPC through network interfaces in my subnet.</figcaption>
+    </figure>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">2.1</span><span class="m-title">One EKS cluster, one HyperPod cluster</span><span class="m-sum">The docs describe a 1-to-1 pairing: one EKS control plane and one HyperPod cluster of workers, in one VPC.</span></summary>
+        <div class="m-body">
+          <p>The HyperPod cluster must be in the same VPC as the EKS cluster, and its subnets and security groups must let the nodes reach the EKS API server endpoint.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.2</span><span class="m-title">The nodes plug in through ENIs</span><span class="m-sum">The architecture diagram in the docs shows the nodes connected to the VPC through cross-account network interfaces.</span></summary>
+        <div class="m-body">
+          <p>My reading, from three hints in the docs: the instances run in an account HyperPod owns, and only their network interfaces land in my subnet. The EKS diagram is captioned with cross-account ENIs, the FSx advice talks about "the SageMaker HyperPod service account" and its Availability Zone, and the Slurm FAQ says agent logs go to the HyperPod platform account's CloudWatch.</p>
+          <p>The workshop's default network makes it concrete: a 10.192.0.0/16 VPC, two small /28 private subnets for the EKS control plane's ENIs, and a second CIDR, 10.1.0.0/16, for one large private subnet that holds the HyperPod and FSx interfaces. One security group allows the traffic from EKS to HyperPod.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.3</span><span class="m-title">Private subnets, and plenty of ENIs</span><span class="m-sum">The subnet must be private, and every pod IP comes out of it, so ENI quota and subnet size matter.</span></summary>
+        <div class="m-body">
+          <p>Advice from the prerequisites:</p>
+          <ul>
+            <li>A VPC is mandatory for EKS orchestration, and the HyperPod subnet must be private.</li>
+            <li>Check the "Network interfaces per Region" quota (code <code>L-DF5E4CA3</code>) before you create the cluster. HyperPod cannot raise it for you.</li>
+            <li>Size the subnet for the pods you expect. Instances with many EFA cards, like <code>ml.p5.48xlarge</code>, use a lot of addresses.</li>
+          </ul>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.4</span><span class="m-title">Pods don't get node credentials</span><span class="m-sum">Only host-network pods can reach the instance metadata service, so pods need their own AWS identity.</span></summary>
+        <div class="m-body">
+          <p>Use EKS Pod Identity or IAM roles for service accounts (IRSA). Also note that HyperPod nodes and EKS nodes need different IAM roles.</p>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="on-top" data-stop data-c="#FFB3CF" data-icon="helm" data-title="What HyperPod adds on top of EKS" data-say="One Helm chart turns a plain EKS cluster into one HyperPod can use." data-say2="It brings the health agents, the training operators and the device plugins." style="--c:#FFB3CF">
+    <div class="blog-head">
+      <h2>What HyperPod adds on top of EKS</h2>
+      <p>The difference between a plain EKS cluster and one with HyperPod nodes, tool by tool.</p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">3.1</span><span class="m-title">The HyperPod dependencies Helm chart</span><span class="m-sum">The nodes need HyperPod's agents and operators in the cluster, so this chart is a required step before you create the HyperPod cluster.</span></summary>
+        <div class="m-body">
+          <p>The console and CloudFormation install it for you. If you create the cluster through the APIs, you install it yourself from the <code>sagemaker-hyperpod-cli</code> repo. The docs warn that skipping it can make cluster creation fail.</p>
+          <pre><code>git clone https://github.com/aws/sagemaker-hyperpod-cli.git
+cd sagemaker-hyperpod-cli/helm_chart
+helm dependencies update HyperPodHelmChart
+helm install hyperpod-dependencies HyperPodHelmChart --namespace kube-system --dry-run
+helm install hyperpod-dependencies HyperPodHelmChart --namespace kube-system</code></pre>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.2</span><span class="m-title">The health-monitoring agent</span><span class="m-sum">Watches every GPU or Trainium node and marks it unhealthy when it finds a fault.</span></summary>
+        <div class="m-body">
+          <p>Tool to know: a DaemonSet in the <code>aws-hyperpod</code> namespace. Node auto-recovery needs it. It covers GPU instances and Trainium and Inferentia instances.</p>
+          <pre><code>kubectl get ds health-monitoring-agent -n aws-hyperpod</code></pre>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.3</span><span class="m-title">Deep health check and job auto-restart permissions</span><span class="m-sum">HyperPod needs Kubernetes permissions to run deep checks and to restart PyTorch jobs.</span></summary>
+        <div class="m-body">
+          <p>The chart creates a ClusterRole, a ServiceAccount and a ClusterRoleBinding for each: <code>deep-health-check-service-account</code> and <code>job-auto-restart</code>, both in <code>aws-hyperpod</code>.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.4</span><span class="m-title">Operators and device plugins</span><span class="m-sum">The pieces any GPU training cluster on Kubernetes needs, bundled so you don't assemble them yourself.</span></summary>
+        <div class="m-body">
+          <p>Turned on in the chart's default <code>values.yaml</code>:</p>
+          <ul>
+            <li>The Kubeflow training operator (PyTorchJob and friends) and the MPI operator.</li>
+            <li>The NVIDIA, Neuron and EFA device plugins.</li>
+            <li>The health-monitoring agent, deep health check, job auto-restart, HyperPod patching and the Kubernetes resource monitor.</li>
+          </ul>
+          <p>Off by default: MLflow, the inference operators, storage and cert-manager.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.5</span><span class="m-title">Health labels on every node</span><span class="m-sum">HyperPod labels nodes with their health, so a job can ask for healthy nodes only.</span></summary>
+        <div class="m-body">
+          <p>This is the bit I'd use first. Select on the health label, and if you select on instance type, use the <code>ml.</code> name:</p>
+          <pre><code>nodeSelector:
+  sagemaker.amazonaws.com/node-health-status: Schedulable
+  node.kubernetes.io/instance-type: ml.c5.xlarge</code></pre>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.6</span><span class="m-title">Custom labels and taints per instance group</span><span class="m-sum">Lets you keep system pods off expensive GPU nodes, declared once on the instance group.</span></summary>
+        <div class="m-body">
+          <p><code>KubernetesConfig</code> on the instance group is declarative: list every label and taint you want, and HyperPod makes the nodes match. Omit one to remove it. Trimmed from the docs' example:</p>
+          <pre><code>"KubernetesConfig": {
+    "Labels": { "team": "ml-training" },
+    "Taints": [{ "key": "gpu", "value": "true", "effect": "NoSchedule" }]
+}</code></pre>
+          <p>You can't add custom taints to groups with deep health checks turned on.</p>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="scaling" data-stop data-c="#FFC777" data-icon="cloud" data-title="Scaling the node side" data-say="HyperPod scales the machines in its own way: desired counts, managed Karpenter and moving nodes." data-say2="Plain EKS node groups are not involved." style="--c:#FFC777">
+    <div class="blog-head">
+      <h2>Scaling the node side</h2>
+      <p>How nodes get added, removed and moved when HyperPod owns them.</p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">4.1</span><span class="m-title">Continuous provisioning</span><span class="m-sum">You set a target count per group; HyperPod keeps launching and retrying until it gets there, so training can start on what is ready.</span></summary>
+        <div class="m-body">
+          <p>It is the default for new clusters. Several scaling requests can run at once, and each one shows up as a cluster operation you can track.</p>
+          <p>Billing is per instance: it starts when the lifecycle script starts and stops when the instance starts terminating. Launches that fail for lack of capacity are not billed.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.2</span><span class="m-title">Managed Karpenter</span><span class="m-sum">Autoscaling from pending pods, with HyperPod installing and running Karpenter for you.</span></summary>
+        <div class="m-body">
+          <p>Compared with running Karpenter yourself, HyperPod handles its install and upgrades. It can scale to zero, and it uses HyperPod's node recovery.</p>
+          <p>It needs continuous provisioning, <code>NodeRecovery</code> set to <code>Automatic</code> and a recent health-monitoring agent. One caveat for replacements is on the <a href="../resiliency/index.html#recovery">resiliency page</a>.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.3</span><span class="m-title">More pods per node</span><span class="m-sum">Dynamic ENI attachment raises the pod limit on a node by adding network interfaces as needed.</span></summary>
+        <div class="m-body">
+          <p>It needs the updated HyperPod AMI and VPC CNI <code>v1.23.3-eksbuild.1</code> or later. Without it, a node keeps the one-ENI limit. The CNI's formula:</p>
+          <pre><code>maxPods = (number of ENIs × (IPv4 addresses per ENI − 1)) + 2</code></pre>
+          <p>EKS caps it at 110 pods for 30 vCPUs or fewer, and 250 above that. EKS only, not Slurm.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.4</span><span class="m-title">Moving nodes between groups</span><span class="m-sum">Shift running nodes from training to inference and back, without giving the capacity up.</span></summary>
+        <div class="m-body">
+          <p><code>MoveClusterNodes</code> keeps the same instances running in the target group, so they are ready sooner than new ones. The docs' example: GPUs go to inference by day and back to training at night. Both clusters must be in the same account and Region.</p>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="sources" data-stop data-c="#FFE873" data-icon="doc" data-title="Sources" data-say="Where every fact on this page came from." data-say2="Most of it is the EKS prerequisites page and the Helm chart." style="--c:#FFE873">
+    <div class="blog-head">
+      <h2>Sources</h2>
+      <p>Where the facts on this page come from.</p>
+    </div>
+    <ul class="source-list">
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks.html">AWS docs: Orchestrating SageMaker HyperPod clusters with Amazon EKS</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-prerequisites.html">AWS docs: Getting started with Amazon EKS support in SageMaker HyperPod</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-prerequisites.html">AWS docs: Prerequisites for using SageMaker HyperPod</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-faq-slurm.html">AWS docs: SageMaker HyperPod FAQs</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-cli-command-create-cluster.html">AWS docs: Creating a SageMaker HyperPod cluster (EKS, AWS CLI)</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-install-packages-using-helm-chart.html">AWS docs: Installing packages on the Amazon EKS cluster using Helm</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-node-labels.html">AWS docs: Resilience-related Kubernetes labels</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-autoscaling-nodepool.html">AWS docs: Create a NodePool (instance-type labels)</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-custom-labels-and-taints.html">AWS docs: Configuring custom Kubernetes labels and taints</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-scaling-eks.html">AWS docs: Continuous provisioning on Amazon EKS</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-autoscaling.html">AWS docs: Autoscaling on SageMaker HyperPod EKS</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-dynamic-eni-attachment.html">AWS docs: Increasing pods per node with dynamic ENI attachment</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-eks-move-nodes.html">AWS docs: Move nodes between instance groups and clusters</a></li>
+      <li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US">Workshop: Amazon EKS Support in Amazon SageMaker HyperPod</a></li>
+      <li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/00-setup/02-additional-info">Workshop: Additional information (network and installed dependencies)</a></li>
+      <li><a href="https://github.com/aws/sagemaker-hyperpod-cli/blob/main/helm_chart/HyperPodHelmChart/values.yaml">GitHub: sagemaker-hyperpod-cli, HyperPodHelmChart values.yaml</a></li>
+    </ul>
+  </section>
+  <footer class="wrap" id="contact" data-stop data-c="#FFB3CF" data-icon="mail" data-title="End of the road" data-say="Thanks for making it this far. If any of this helped you, drop me a line at morteza.kiadi@gmail.com." data-say2="More of my work is on my about-me page.">
+    <div class="foot">
+      <div>
+        <h2>Let's talk</h2>
+        <p>If you're working on agents, LLM infrastructure or Kubernetes, I'd like to hear about it. Email is the best way to reach me: <a href="mailto:morteza.kiadi@gmail.com">morteza.kiadi@gmail.com</a>.</p>
+      </div>
+      <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+        <span class="note-title">More of my work</span>
+        <span class="note-body">AI research notes, Kubernetes deep dives and platform designs.</span>
+        <span class="note-cta">Visit my page</span>
+      </a>
+    </div>
+    <p class="fine">Morteza Kiadi, 2026. These are my own notes from learning SageMaker HyperPod. The facts come from the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a>, AWS workshops and public AWS GitHub repos, and every page ends with its sources. The source for this site lives in the <a href="https://github.com/mortezakiadi/HyperPod">HyperPod repo</a>.</p>
+  </footer>
+</main>
+<div class="triplog off" aria-live="polite"><span class="face tl-face" aria-hidden="true"><img src="../assets/avatar.png" width="360" height="360" alt=""><img class="blink" src="../assets/avatar-blink.png" width="360" height="360" alt=""></span><span class="tl-num"></span><span class="tl-title"></span><span class="tl-body"></span></div>
+<script src="../assets/road.js"></script>
+<script>
+  // Open all and Close all buttons for each branch
+  document.querySelectorAll(".tree-tools").forEach(function (t) {
+    var list = t.nextElementSibling;
+    t.querySelector("[data-open]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = true; }); };
+    t.querySelector("[data-close]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = false; }); };
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why people use it, and when not to | SageMaker HyperPod notes</title>
+<meta name="description" content="Why people use it, and when not to: my notes from learning SageMaker HyperPod, with drawings.">
+<meta property="og:title" content="SageMaker HyperPod: my notes">
+<meta property="og:description" content="My notes from learning SageMaker HyperPod: why it exists, how it sits on Kubernetes and Slurm, what it adds, with drawings.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+  <nav class="wrap menu" aria-label="Site">
+    <a href="../index.html">All topics</a>
+    <a href="https://mortezakiadi.github.io/aboutme/">About me</a>
+    <a href="https://github.com/mortezakiadi/HyperPod">Source on GitHub</a>
+    <a href="#contact">Contact me</a>
+  </nav>
+  <header class="wrap hero page-hero">
+    <div>
+      <a class="back" href="../index.html">&larr; Back to my HyperPod notes</a>
+      <h1>SageMaker HyperPod: Why people use it, and when not to</h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true">
+        <path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/>
+      </svg>
+      <p class="lede">After reading about every feature I still had to answer the honest question: when would I pick HyperPod over the other ways AWS runs training? The sources describe each option on its own terms, not as a comparison, so the comparisons here are mostly marked as my take, with the facts they rest on.</p>
+    </div>
+  </header>
+  <svg class="defs" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+  <section class="wrap blog" id="why-people" data-stop data-c="#A6DCF7" data-icon="robot" data-title="Why people use it" data-say="A persistent cluster that heals itself, for long runs at large scale." data-say2="AWS's own workshop calls it the option for research-scale, self-managed training." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>Why people use it</h2>
+      <p>What the sources say HyperPod is for.</p>
+    </div>
+    <figure class="sketch-fig">
+      <svg class="sketch" viewBox="0 0 720 400" role="img" aria-labelledby="wtu-title wtu-desc">
+        <title id="wtu-title">Which option for which question</title>
+        <desc id="wtu-desc">Four questions on the left, each with an arrow to a box on the right. Just one training or fine-tuning job, no cluster to keep: SageMaker training jobs or serverless customization. Already run EKS and want full control of the nodes: plain EKS with your own GPU node groups and Karpenter. Want classic HPC Slurm that you run yourself: ParallelCluster, or PCS for managed Slurm. Long multi-node runs that must survive faults, on a cluster shared by teams: HyperPod. A red note says: my take, not an AWS rule.</desc>
+        <g class="pop" style="--d:.2s">
+          <text class="s" x="20" y="46">one job, no cluster</text>
+          <text class="s" x="20" y="68">to keep?</text>
+          <text class="s" x="20" y="136">already run EKS, want</text>
+          <text class="s" x="20" y="158">full control of nodes?</text>
+          <text class="s" x="20" y="226">classic HPC Slurm</text>
+          <text class="s" x="20" y="248">that I run myself?</text>
+          <text class="s" x="20" y="316">long multi-node runs that</text>
+          <text class="s" x="20" y="338">must survive faults, shared?</text>
+        </g>
+        <path class="draw thin" pathLength="1" style="--d:.4s" d="M230 56 L400 56 M388 48 L402 56 L388 64"/>
+        <path class="draw thin" pathLength="1" style="--d:.5s" d="M230 146 L400 146 M388 138 L402 146 L388 154"/>
+        <path class="draw thin" pathLength="1" style="--d:.6s" d="M230 236 L400 236 M388 228 L402 236 L388 244"/>
+        <path class="draw" pathLength="1" style="--d:.7s" d="M244 326 L400 326 M388 318 L402 326 L388 334"/>
+        <rect class="pop f-blue" style="--d:.8s" x="410" y="28" width="290" height="58"/>
+        <text class="t pop" style="--d:.85s" x="422" y="54">SageMaker training jobs</text>
+        <text class="s pop" style="--d:.85s" x="422" y="76">or serverless customization</text>
+        <rect class="pop f-yellow" style="--d:.9s" x="410" y="118" width="290" height="58"/>
+        <text class="t pop" style="--d:.95s" x="422" y="144">Plain EKS</text>
+        <text class="s pop" style="--d:.95s" x="422" y="166">own GPU node groups, Karpenter</text>
+        <rect class="pop f-pink" style="--d:1s" x="410" y="208" width="290" height="58"/>
+        <text class="t pop" style="--d:1.05s" x="422" y="234">ParallelCluster or PCS</text>
+        <text class="s pop" style="--d:1.05s" x="422" y="256">Slurm I run, or managed Slurm</text>
+        <rect class="pop f-green" style="--d:1.1s" x="410" y="298" width="290" height="58"/>
+        <path class="draw" pathLength="1" style="--d:1.05s" d="M404 292 L704 294 L702 360 L406 358 Z"/>
+        <text class="t pop" style="--d:1.15s" x="422" y="324">HyperPod</text>
+        <text class="s pop" style="--d:1.15s" x="422" y="346">on Slurm or EKS</text>
+        <text class="note-text pop" style="--d:1.3s" x="20" y="390">my take, not an AWS rule</text>
+      </svg>
+      <figcaption>How I sort the options in my head. The boxes are real AWS offerings; the arrows are my opinion.</figcaption>
+    </figure>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">1.1</span><span class="m-title">Self-healing for long runs</span><span class="m-sum">The reason that comes up on every page: faults get fixed without someone on call.</span></summary>
+        <div class="m-body">
+          <p>The EKS overview pitches uninterrupted training over weeks or months, with HyperPod checking for hardware faults and recovering the nodes. The <a href="../resiliency/index.html">resiliency notes</a> show how.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.2</span><span class="m-title">A cluster that stays</span><span class="m-sum">You keep a persistent cluster you can log into, not a job that disappears when it ends.</span></summary>
+        <div class="m-body">
+          <p>The model customization workshop sorts SageMaker options by who uses them. HyperPod is the one for the "self-managed" user who does research and needs a highly scalable, resilient environment. Its table says HyperPod gives persistent cluster infrastructure across thousands of accelerators.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.3</span><span class="m-title">Your choice of Slurm or Kubernetes</span><span class="m-sum">Teams keep the scheduler they know, and the healing works under either.</span></summary>
+        <div class="m-body">
+          <p>See the <a href="../slurm-vs-eks/index.html">Slurm or EKS?</a> notes.</p>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="vs-eks" data-stop data-c="#BDEBA3" data-icon="helm" data-title="Against plain EKS with Karpenter" data-say="On plain EKS you assemble the GPU stack and the healing yourself." data-say2="HyperPod on EKS keeps EKS and adds the machines' care." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>Against plain EKS with Karpenter</h2>
+      <p>The comparison I cared about most, because I know EKS.</p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">2.1</span><span class="m-title">What a plain EKS GPU cluster looks like</span><span class="m-sum">The awsome-distributed-training EKS sample: managed node groups, device plugins and your own labels.</span></summary>
+        <div class="m-body">
+          <p>Its stack builds a VPC, an EKS cluster with a <code>system</code> node group for CoreDNS and other services, and a <code>gpu</code> node group for the work. The GPU nodes carry <code>role=gpu</code> and a <code>nvidia.com/gpu=true:NoSchedule</code> taint.</p>
+          <p>The README notes that examples written for HyperPod EKS select nodes by a HyperPod label this cluster does not have, so you swap the selector for <code>role=gpu</code> or the instance type.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.2</span><span class="m-title">What HyperPod adds on the same EKS</span><span class="m-sum">The health agents, health labels, automatic replacement and job auto-resume.</span></summary>
+        <div class="m-body">
+          <p>On the Karpenter side the difference is who runs it: HyperPod's managed Karpenter has HyperPod do the install, upgrades and upkeep, where you'd run it yourself on plain EKS. It also uses HyperPod's node recovery. The full list is on the <a href="../kubernetes/index.html">HyperPod and Kubernetes</a> page.</p>
+          <p class="my-take">My take: plain EKS wins if the team wants every node under its own control, or the work is mostly short jobs and serving. HyperPod wins when a bad GPU in a two-week run would cost more than the extra moving parts.</p>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="vs-training-jobs" data-stop data-c="#FFB3CF" data-icon="cloud" data-title="Against SageMaker training jobs" data-say="Training jobs are fire and forget; HyperPod is a cluster you keep." data-say2="Recipes run on both, which makes them easy to compare." style="--c:#FFB3CF">
+    <div class="blog-head">
+      <h2>Against SageMaker training jobs</h2>
+      <p>The other SageMaker way to train.</p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">3.1</span><span class="m-title">Three kinds of fine-tuner</span><span class="m-sum">The workshop matches each SageMaker option to what its user cares about.</span></summary>
+        <div class="m-body">
+          <ul>
+            <li>Serverless: simplicity, no infrastructure or capacity planning. SageMaker serverless jobs.</li>
+            <li>Fully managed: model architecture and flexibility. SageMaker training jobs.</li>
+            <li>Self-managed: research at scale on a resilient environment. SageMaker HyperPod.</li>
+          </ul>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.2</span><span class="m-title">Same recipe, different home</span><span class="m-sum">HyperPod recipes also run as training jobs, so the code doesn't decide for you.</span></summary>
+        <div class="m-body">
+          <p>The docs have a tutorial for launching a recipe as a SageMaker training job on GPUs.</p>
+          <p class="my-take">My take: start with training jobs for occasional fine-tuning. Move to HyperPod when you run all the time, need many nodes, or want to log in and debug on the machines.</p>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="vs-parallelcluster" data-stop data-c="#FFC777" data-icon="nodes" data-title="Against ParallelCluster and PCS" data-say="Both give you Slurm on AWS; HyperPod's Slurm adds its own node care." data-say2="The awsome-distributed-training repo has reference setups for all three." style="--c:#FFC777">
+    <div class="blog-head">
+      <h2>Against ParallelCluster and PCS</h2>
+      <p>For teams who want Slurm, there are three AWS paths.</p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">4.1</span><span class="m-title">AWS ParallelCluster</span><span class="m-sum">Open-source tooling that builds a Slurm cluster in your account from a config file.</span></summary>
+        <div class="m-body">
+          <p>The reference README sets it up for P and Trn instances with FSx for Lustre for data and checkpoints, FSx for OpenZFS for home directories, EFA networking, and On-Demand Capacity Reservations or Capacity Blocks.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.2</span><span class="m-title">AWS Parallel Computing Service</span><span class="m-sum">A fully managed service for running Slurm, set up from one CloudFormation stack.</span></summary>
+        <div class="m-body">
+          <p>Its README lists Enroot and Pyxis for containers, Grafana and Prometheus with GPU dashboards, multi-NIC EFA templates for P5 and P6, and the same capacity options as ParallelCluster.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.3</span><span class="m-title">Where HyperPod Slurm differs</span><span class="m-sum">HyperPod's Slurm README stresses its resiliency tools for finding and replacing bad compute nodes.</span></summary>
+        <div class="m-body">
+          <p>Plus the SageMaker distributed training libraries, and EFA set up for you.</p>
+          <p class="my-take">My take: the sources don't compare these three directly. From what each README says about itself, I'd pick HyperPod when automatic node replacement and auto-resume matter most, and ParallelCluster or PCS when the team wants a standard Slurm setup it shapes itself.</p>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="not-for" data-stop data-c="#FFE873" data-icon="wrench" data-title="When I would not use it" data-say="This whole section is my take." data-say2="Most of it comes from limits I found in the docs." style="--c:#FFE873">
+    <div class="blog-head">
+      <h2>When I would not use it</h2>
+      <p>My take, with the doc facts that pushed me there.</p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">5.1</span><span class="m-title">Small or CPU-only work</span><span class="m-sum">My take: most of the value is in the GPU and Trainium checks, which CPU nodes don't get.</span></summary>
+        <div class="m-body">
+          <p>The fact: auto-replacement is not supported for CPU instances, and the agent and deep checks cover GPU and Trn instances only.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.2</span><span class="m-title">A one-off job</span><span class="m-sum">My take: a cluster to set up, a Helm chart and a VPC are a lot for one run.</span></summary>
+        <div class="m-body">
+          <p>The fact: an EKS-based cluster needs a VPC with a private subnet, a running EKS cluster, the HyperPod Helm chart and a lifecycle script in S3 before it exists.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.3</span><span class="m-title">When I can't wait for checks</span><span class="m-sum">My take: plan for deep checks, or switch them off on purpose.</span></summary>
+        <div class="m-body">
+          <p>The fact: with deep checks on, every new node, including a replacement, spends about two hours in them. The docs' own advice for small clusters with no spares is to turn them off.</p>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="sources" data-stop data-c="#A6DCF7" data-icon="doc" data-title="Sources" data-say="Where every fact on this page came from." data-say2="The comparisons lean on the README of each reference architecture." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>Sources</h2>
+      <p>Where the facts on this page come from.</p>
+    </div>
+    <ul class="source-list">
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS docs: Amazon SageMaker HyperPod</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks.html">AWS docs: Orchestrating SageMaker HyperPod clusters with Amazon EKS</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-autoscaling.html">AWS docs: Autoscaling on SageMaker HyperPod EKS</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-prerequisites.html">AWS docs: Getting started with Amazon EKS support in SageMaker HyperPod</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-config-tips.html">AWS docs: Suggested resilience configurations</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-recipes.html">AWS docs: SageMaker HyperPod recipes</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-gpu-sagemaker-training-jobs-pretrain-tutorial.html">AWS docs: SageMaker training jobs pre-training tutorial (GPU)</a></li>
+      <li><a href="https://catalog.workshops.aws/workshops/4cadb467-53c4-4fec-8d59-eb837dc02dc3/en-US">Workshop: Advanced model customization on Amazon SageMaker AI</a></li>
+      <li><a href="https://github.com/aws-samples/awsome-distributed-training/blob/main/architectures/amazon-eks/README.md">GitHub: awsome-distributed-training, Amazon EKS GPU cluster architecture</a></li>
+      <li><a href="https://github.com/aws-samples/awsome-distributed-training/blob/main/architectures/aws-parallelcluster/README.md">GitHub: awsome-distributed-training, AWS ParallelCluster reference architecture</a></li>
+      <li><a href="https://github.com/aws-samples/awsome-distributed-training/blob/main/architectures/aws-pcs/README.md">GitHub: awsome-distributed-training, AWS PCS reference architecture</a></li>
+      <li><a href="https://github.com/aws-samples/awsome-distributed-training/blob/main/architectures/sagemaker-hyperpod-slurm/README.md">GitHub: awsome-distributed-training, SageMaker HyperPod Slurm reference architecture</a></li>
+    </ul>
+  </section>
+  <footer class="wrap" id="contact" data-stop data-c="#FFB3CF" data-icon="mail" data-title="End of the road" data-say="Thanks for making it this far. If any of this helped you, drop me a line at morteza.kiadi@gmail.com." data-say2="More of my work is on my about-me page.">
+    <div class="foot">
+      <div>
+        <h2>Let's talk</h2>
+        <p>If you're working on agents, LLM infrastructure or Kubernetes, I'd like to hear about it. Email is the best way to reach me: <a href="mailto:morteza.kiadi@gmail.com">morteza.kiadi@gmail.com</a>.</p>
+      </div>
+      <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+        <span class="note-title">More of my work</span>
+        <span class="note-body">AI research notes, Kubernetes deep dives and platform designs.</span>
+        <span class="note-cta">Visit my page</span>
+      </a>
+    </div>
+    <p class="fine">Morteza Kiadi, 2026. These are my own notes from learning SageMaker HyperPod. The facts come from the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a>, AWS workshops and public AWS GitHub repos, and every page ends with its sources. The source for this site lives in the <a href="https://github.com/mortezakiadi/HyperPod">HyperPod repo</a>.</p>
+  </footer>
+</main>
+<div class="triplog off" aria-live="polite"><span class="face tl-face" aria-hidden="true"><img src="../assets/avatar.png" width="360" height="360" alt=""><img class="blink" src="../assets/avatar-blink.png" width="360" height="360" alt=""></span><span class="tl-num"></span><span class="tl-title"></span><span class="tl-body"></span></div>
+<script src="../assets/road.js"></script>
+<script>
+  // Open all and Close all buttons for each branch
+  document.querySelectorAll(".tree-tools").forEach(function (t) {
+    var list = t.nextElementSibling;
+    t.querySelector("[data-open]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = true; }); };
+    t.querySelector("[data-close]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = false; }); };
+  });
+</script>
+</body>
+</html>
