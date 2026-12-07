@@ -47,7 +47,7 @@
       <p>Big GPUs are hard to get, so where the nodes come from is a real decision.</p>
     </div>
     <figure class="sketch-fig">
-      <svg class="sketch" viewBox="0 0 720 262" role="img" aria-labelledby="tf-cap-title tf-cap-desc">
+      <svg class="sketch" viewBox="0 0 720 286" role="img" aria-labelledby="tf-cap-title tf-cap-desc">
         <title id="tf-cap-title">Four ways to fill an instance group</title>
         <desc id="tf-cap-desc">Four sticky notes in a row, each with a short reason. A line under the first three is labelled: where the machines come from. On-demand or reserved: the default, pay as you go or use a reservation. Flexible training plan: reserve capacity ahead and attach the plan to the group. Spot: up to 90 percent cheaper, but it can be taken back, so for jobs that can be interrupted. Continuous provisioning: not a source but a way of asking, it keeps retrying until the group reaches its target count.</desc>
         <g class="pop" style="--d:.2s">
@@ -84,7 +84,7 @@
           <text class="s" x="568" y="202">is full</text>
         </g>
         <path class="draw" pathLength="1" style="--d:1s" d="M14 246 C 150 240, 360 252, 540 244"/>
-        <text class="s pop" style="--d:1.1s" x="200" y="20">where the machines come from</text>
+        <text class="s pop" style="--d:1.1s" x="170" y="274">where the machines come from</text>
       </svg>
       <figcaption>The first three are where the machines come from. The fourth is how HyperPod asks for them.</figcaption>
     </figure>
@@ -93,7 +93,12 @@
       <li><details class="method">
         <summary><span class="m-num">1.1</span><span class="m-title">Flexible training plans</span><span class="m-sum">Reserved capacity for training, chosen per instance group when you create it.</span></summary>
         <div class="m-body">
-          <p>In the console, each instance group's capacity is either "Flexible Training Plan" or "On-Demand or Reserved". In the API it is a <code>TrainingPlanArn</code> on the instance group. That is all my sources say about plans; how a plan is bought is on a training-plans page I did not read.</p>
+          <p>A training plan is GPU capacity I reserve ahead of time. I search what is free by instance type, instance count and the schedule I want, then buy it myself at a discount. A plan can run for up to 180 days.</p>
+          <p>Why it matters: the capacity is guaranteed for the whole reserved period, and it costs less than on-demand. The instances are also allocated together, so the network topology is better. The price is that I have to plan ahead and commit. The awslabs troubleshooting guide names plans, or reserved capacity, as the fix when cluster creation fails with a capacity error.</p>
+          <p>In the console, each instance group's capacity is either "Flexible Training Plan" or "On-Demand or Reserved". In the API it is a <code>TrainingPlanArn</code> on the instance group. The EKS workshop looks the ARN up with <code>describe-training-plan</code> and adds one line to <code>cluster-config.json</code>:</p>
+          <pre><code>aws sagemaker describe-training-plan --training-plan-name "$TRAINING_PLAN"
+"TrainingPlanArn": "&lt;ENTER TRAINING PLAN ARN HERE&gt;",</code></pre>
+          <p>The plan stays with the capacity. A node moved to another instance group keeps its Flexible Training Plan, and both groups must use the same plan. UltraServer instances also come out of the plan (see 1.5).</p>
           <p>One limit worth knowing: managed Karpenter does not support instance groups with a training plan or reserved capacity.</p>
         </div>
       </details></li>
@@ -128,7 +133,7 @@
         <summary><span class="m-num">1.5</span><span class="m-title">Topology and UltraServers</span><span class="m-sum">Placing pods close together on the network cuts the time GPUs spend talking to each other.</span></summary>
         <div class="m-body">
           <p>HyperPod labels EKS nodes with their network layers (<code>topology.k8s.aws/network-node-layer-1</code> to <code>-3</code>) and, on UltraServers, an <code>ultraserver-id</code>. Task governance can then require or prefer that a job's pods share a layer. On Slurm, HyperPod picks and configures the topology plugin itself.</p>
-          <p>An NVL72 UltraServer is 18 instances with 72 Blackwell GPUs on NVLink. HyperPod fills one UltraServer before it uses the next.</p>
+          <p>An NVL72 UltraServer is 18 instances with 72 Blackwell GPUs on NVLink. When my plan holds more than one UltraServer, HyperPod fills one before it uses the next.</p>
         </div>
       </details></li>
     </ul>
@@ -273,7 +278,10 @@
       <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-checkpointless-in-process-recovery.html">AWS docs: In-process recovery and checkpointless training</a></li>
       <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-eks-elastic-training.html">AWS docs: Using elastic training</a></li>
       <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-gpu-partitioning.html">AWS docs: Using GPU partitions</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/smcluster-eks-move-nodes.html">AWS docs: Move nodes between instance groups and clusters</a></li>
       <li><a href="https://github.com/aws/sagemaker-hyperpod-recipes/blob/main/README.md">GitHub: sagemaker-hyperpod-recipes README</a></li>
+      <li><a href="https://github.com/awslabs/ai-on-sagemaker-hyperpod/blob/main/website/docs/02-common/troubleshooting-guide.md">GitHub: ai-on-sagemaker-hyperpod, Troubleshooting guide (capacity options)</a></li>
+      <li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/00-setup/02-additional-info">Workshop: Additional information (manually add a training plan)</a></li>
     </ul>
   </section>
   <footer class="wrap" id="contact" data-stop data-c="#FFB3CF" data-icon="mail" data-title="End of the road" data-say="Thanks for making it this far. If any of this helped you, drop me a line at morteza.kiadi@gmail.com." data-say2="More of my work is on my about-me page.">
