@@ -12,5 +12,6 @@ My notes from learning Amazon SageMaker HyperPod: why it exists, how it sits on 
 | [Capacity, recipes and checkpoints](training-features/index.html) | Training plans, Spot, flexible groups, recipes, tiered and checkpointless training, GPU partitions. |
 | [Sharing, watching and serving](sharing-and-serving/index.html) | Task governance, usage reports, observability and model serving. |
 | [Why people use it, and when not to](when-to-use/index.html) | HyperPod against plain EKS, SageMaker training jobs, ParallelCluster and PCS. |
+| [Lab 1: a CPU cluster, a DDP job and a node replacement](lab-cpu-cluster/index.html) | My hands-on lab: a two-node CPU cluster, the AWS DDP sample, one node replaced and the job resumed, then torn down. |
 ## How it is built
 Plain HTML with no build step. `assets/site.css` and `assets/road.js` are copies from my about-me site, so this site stands alone. To read it locally, run `python3 -m http.server` in this folder and open http://localhost:8000/.

@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 1: a CPU cluster, a DDP job and a node replacement | SageMaker HyperPod notes</title>
+<meta name="description" content="Lab 1: a CPU cluster, a DDP job and a node replacement: my notes from learning SageMaker HyperPod, with drawings.">
+<meta property="og:title" content="SageMaker HyperPod: my notes">
+<meta property="og:description" content="My notes from learning SageMaker HyperPod: why it exists, how it sits on Kubernetes and Slurm, what it adds, with drawings.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F5F7F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='24' fill='%23FFE873' transform='rotate(-7 16 16)'/%3E%3Cpath d='M9 13h13M9 18h9' stroke='%231F2A4D' stroke-width='2' stroke-linecap='round' transform='rotate(-7 16 16)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<main>
+  <nav class="wrap menu" aria-label="Site">
+    <a href="../index.html">All topics</a>
+    <a href="https://mortezakiadi.github.io/aboutme/">About me</a>
+    <a href="https://github.com/mortezakiadi/HyperPod">Source on GitHub</a>
+    <a href="#contact">Contact me</a>
+  </nav>
+  <header class="wrap hero page-hero">
+    <div>
+      <a class="back" href="../index.html">&larr; Back to my HyperPod notes</a>
+      <h1>SageMaker HyperPod: Lab 1: a CPU cluster, a DDP job and a node replacement</h1>
+      <svg class="underline" viewBox="0 0 400 22" aria-hidden="true">
+        <path class="draw" pathLength="1" style="--d:.15s" d="M4 13 C 70 6, 150 17, 230 10 S 350 5, 396 11"/>
+      </svg>
+      <p class="lede">Reading about self-healing is one thing, so I built the smallest HyperPod cluster I could in my own AWS account and broke a node on purpose. Two small CPU instances on EKS, the public AWS PyTorch DDP sample writing checkpoints to FSx for Lustre, one node marked for replacement, then everything torn down. Every output block below is copied from my lab logs, with account IDs and ARNs redacted.</p>
+    </div>
+  </header>
+  <svg class="defs" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+  <section class="wrap blog" id="built" data-stop data-c="#A6DCF7" data-icon="cloud" data-title="What I built" data-say="One EKS cluster, one HyperPod cluster with two CPU nodes, and a shared Lustre file system." data-say2="Small on purpose: about five dollars for the whole afternoon." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>What I built</h2>
+      <p>The lab on one page, drawn from what the stack and my commands actually created.</p>
+    </div>
+    <figure class="sketch-fig">
+      <svg class="sketch" viewBox="0 0 760 500" role="img" aria-labelledby="lab1-arch-title lab1-arch-desc">
+        <title id="lab1-arch-title">The Lab 1 architecture</title>
+        <desc id="lab1-arch-desc">Two large boxes side by side. The left box is my AWS account in us-west-2. Inside it is a VPC holding the EKS control plane on Kubernetes 1.36 with four add-ons, two NAT gateways in public subnets, an S3 bucket with the lifecycle scripts, an FSx for Lustre SCRATCH_2 file system of 1200 GiB, and the private subnet the HyperPod nodes attach to. The right box is the HyperPod service side, holding one instance group called cpu-workers with two ml.m5.xlarge nodes. One node runs training worker 0, the other runs worker 1 and etcd. Dashed lines from the two nodes cross into the private subnet, labelled network interfaces. My laptop sits above the left box with an arrow to the EKS control plane, labelled kubectl, helm and the AWS CLI. A red note says: the nodes are not EC2 instances in my account.</desc>
+        <g class="pop" style="--d:.1s">
+          <rect class="f-yellow" x="30" y="6" width="290" height="52"/>
+          <text class="t" x="44" y="30">My laptop</text>
+          <text class="s" x="44" y="50">kubectl, helm, AWS CLI, eksctl</text>
+        </g>
+        <path class="draw thin" pathLength="1" style="--d:.05s" d="M26 3 L323 5 L321 60 L28 58 Z"/>
+        <path class="draw thin" pathLength="1" style="--d:.5s" d="M290 60 L292 118 M282 106 L292 120 L302 106"/>
+        <path class="draw" pathLength="1" style="--d:.15s" d="M12 84 L438 82 L440 488 L10 490 Z"/>
+        <text class="s" x="26" y="104">my AWS account, us-west-2</text>
+        <g class="pop" style="--d:.3s">
+          <rect class="f-blue" x="34" y="122" width="384" height="64"/>
+          <text class="t" x="48" y="148">EKS control plane, 1.36</text>
+          <text class="s" x="48" y="172">vpc-cni, kube-proxy, coredns, pod identity</text>
+        </g>
+        <path class="draw thin" pathLength="1" style="--d:.25s" d="M30 119 L421 121 L419 189 L32 187 Z"/>
+        <g class="pop" style="--d:.45s">
+          <rect class="f-green" x="34" y="204" width="186" height="64"/>
+          <text class="t" x="46" y="230">2 NAT gateways</text>
+          <text class="s" x="46" y="254">in public subnets</text>
+        </g>
+        <path class="draw thin" pathLength="1" style="--d:.35s" d="M31 201 L222 203 L220 271 L33 269 Z"/>
+        <g class="pop" style="--d:.55s">
+          <rect class="f-yellow" x="232" y="204" width="186" height="64"/>
+          <text class="t" x="244" y="230">S3 bucket</text>
+          <text class="s" x="244" y="254">lifecycle scripts</text>
+        </g>
+        <path class="draw thin" pathLength="1" style="--d:.45s" d="M229 202 L421 204 L419 270 L231 268 Z"/>
+        <g class="pop" style="--d:.65s">
+          <rect class="f-orange" x="34" y="286" width="384" height="64"/>
+          <text class="t" x="48" y="312">FSx for Lustre, SCRATCH_2, 1200 GiB</text>
+          <text class="s" x="48" y="336">mounted at /fsx, holds snapshot.pt</text>
+        </g>
+        <path class="draw thin" pathLength="1" style="--d:.55s" d="M31 283 L421 285 L419 353 L33 351 Z"/>
+        <g class="pop" style="--d:.75s">
+          <rect class="f-pink" x="34" y="368" width="384" height="64"/>
+          <text class="t" x="48" y="394">Private subnet for HyperPod</text>
+          <text class="s" x="48" y="418">10.1.0.0/16, where the node ENIs land</text>
+        </g>
+        <path class="draw thin" pathLength="1" style="--d:.65s" d="M31 365 L421 367 L419 435 L33 433 Z"/>
+        <text class="s" x="34" y="470">+ an S3 gateway endpoint, 2 IAM roles</text>
+        <path class="draw" pathLength="1" style="--d:.25s" d="M478 84 L752 86 L750 488 L476 486 Z"/>
+        <text class="s" x="492" y="104">HyperPod service side</text>
+        <text class="t" x="492" y="140">instance group</text>
+        <text class="t" x="492" y="166">cpu-workers</text>
+        <g class="pop" style="--d:.9s">
+          <rect class="f-green" x="500" y="190" width="226" height="80"/>
+          <text class="t" x="514" y="218">ml.m5.xlarge</text>
+          <text class="s" x="514" y="244">node A: worker-0</text>
+        </g>
+        <path class="draw thin" pathLength="1" style="--d:.8s" d="M497 187 L729 189 L727 273 L499 271 Z"/>
+        <g class="pop" style="--d:1s">
+          <rect class="f-green" x="500" y="296" width="226" height="80"/>
+          <text class="t" x="514" y="324">ml.m5.xlarge</text>
+          <text class="s" x="514" y="350">node B: worker-1, etcd</text>
+        </g>
+        <path class="draw thin" pathLength="1" style="--d:.9s" d="M497 293 L729 295 L727 379 L499 377 Z"/>
+        <path class="dashed" d="M500 250 C 470 300, 450 360, 420 392"/>
+        <path class="dashed" d="M500 352 C 470 372, 450 392, 420 404"/>
+        <text class="s" x="466" y="300" transform="rotate(-62 466 300)">ENIs</text>
+        <text class="note-text pop" style="--d:1.3s" x="494" y="420">not EC2 instances</text>
+        <text class="note-text pop" style="--d:1.3s" x="494" y="444">in my account</text>
+      </svg>
+      <figcaption>The stack built everything on the left. HyperPod built the two nodes on the right and plugged them into my subnet.</figcaption>
+    </figure>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">1.1</span><span class="m-title">The sample I followed</span><span class="m-sum">The workshop's PyTorch DDP on CPU lab, which it calls the cheapest way to try HyperPod.</span></summary>
+        <div class="m-body">
+          <p>The training code is <code>ddp.py</code> from the <a href="https://github.com/aws-samples/awsome-distributed-training/tree/main/examples/training/ddp">DDP example in awsome-distributed-training</a>. It trains a small MNIST model and saves a snapshot every few epochs. On CPU it uses the GLOO backend.</p>
+          <p>For the infrastructure I used the single-file stack from the same repo, <code>hyperpod-eks-full-stack.yaml</code>. It creates the VPC, the EKS cluster, the execution role and the bucket. The HyperPod parts I did by hand, because seeing them one by one was the point.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.2</span><span class="m-title">What CPU nodes cannot show</span><span class="m-sum">The health agent and the deep health checks are for GPUs and Trainium, so on m5 nodes I could only test the replacement path.</span></summary>
+        <div class="m-body">
+          <p>The docs list GPU and Trainium signals for the health-monitoring agent, and say deep health checks skip CPU instance types. So I did not fake a GPU error. I used the documented label that asks HyperPod to replace a node, which starts the same automatic node recovery.</p>
+          <p>This lab shows the second half of the healing loop: node replaced, job back, checkpoint loaded. It does not show HyperPod finding a fault on its own.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">1.3</span><span class="m-title">Account, region and tags</span><span class="m-sum">A sandbox account of mine in us-west-2, with every resource tagged so teardown could find it.</span></summary>
+        <div class="m-body">
+          <p>Everything I created carried <code>project=hyperpod-notes</code>. I used a separate kubeconfig file so my usual one was never touched.</p>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="setup" data-stop data-c="#BDEBA3" data-icon="helm" data-title="Setting it up" data-say="Stack, helm chart, lifecycle script, create-cluster, storage." data-say2="The first try failed on the Kubernetes version." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>Setting it up</h2>
+      <p>The install, step by step, in the order I ran it. I shortened my local file paths in the commands.</p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">2.1</span><span class="m-title">The infrastructure stack</span><span class="m-sum">One CloudFormation stack gives HyperPod the VPC, subnets and EKS cluster it needs to attach to.</span></summary>
+        <div class="m-body">
+          <pre><code>aws cloudformation create-stack --stack-name hp-notes-infra \
+  --template-body file://hyperpod-eks-full-stack.yaml \
+  --parameters ParameterKey=ResourceNamePrefix,ParameterValue=hp-notes \
+               ParameterKey=AvailabilityZoneId,ParameterValue=usw2-az2 \
+               ParameterKey=KubernetesVersion,ParameterValue=1.36 \
+  --capabilities CAPABILITY_NAMED_IAM --tags Key=project,Value=hyperpod-notes</code></pre>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/09-create-stack-1.36.log"><code>    "StackId": "arn:aws:…:REDACTED"
+...
+    "CREATE_COMPLETE",
+    "2026-12-07T17:23:23.126000+00:00"</code></pre>
+          <p>The stack added a second CIDR block, <code>10.1.0.0/16</code>, as the private subnet for the HyperPod nodes.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.2</span><span class="m-title">My first try: EKS 1.37</span><span class="m-sum">HyperPod refused the newest EKS version, even though the docs I had listed it.</span></summary>
+        <div class="m-body">
+          <p>My first stack used Kubernetes 1.37. Everything up to <code>create-cluster</code> worked, and then:</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/07-create-cluster.log"><code>An error occurred (ValidationException) when calling the CreateCluster operation: Specified EKS cluster version is not supported. Supported versions are 1.29, 1.30, 1.31, 1.32, 1.33, 1.34, 1.35, 1.36</code></pre>
+          <p>So I deleted the stack and built it again at 1.36. That cost about an hour of EKS and NAT time. Lesson: check the version list against the API, not only the docs page.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.3</span><span class="m-title">The HyperPod helm chart</span><span class="m-sum">HyperPod needs its own operators and agents in the cluster before any node joins.</span></summary>
+        <div class="m-body">
+          <p>The chart lives in the <a href="https://github.com/aws/sagemaker-hyperpod-cli/tree/main/helm_chart/HyperPodHelmChart">sagemaker-hyperpod-cli repo</a>. I pulled its dependencies once, then installed it into <code>kube-system</code>.</p>
+          <pre><code>aws eks update-kubeconfig --name hp-notes-cluster --kubeconfig $KUBECONFIG
+cd sagemaker-hyperpod-cli/helm_chart
+helm dependencies update HyperPodHelmChart
+helm install hyperpod-dependencies HyperPodHelmChart --namespace kube-system</code></pre>
+          <p>Right after the install on my first cluster, before any node existed, the new pods were all waiting. The names show what the chart brings: the HyperPod resource-monitoring agent, the MPI operator and the Kubeflow training operator.</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/05-helm-install.log"><code>NAMESPACE      NAME                                                             READY   STATUS    RESTARTS   AGE
+aws-hyperpod   hyperpod-kubernetes-resource-monitoring-agent-85fbf7cdc9-mm9w2   0/1     Pending   0          2s
+kube-system    coredns-cfbbddc5c-6m79n                                          0/1     Pending   0          49m
+kube-system    coredns-cfbbddc5c-7dpk6                                          0/1     Pending   0          49m
+kube-system    hyperpod-dependencies-mpi-operator-57cc95768c-h4sqd              0/1     Pending   0          2s
+kubeflow       hyperpod-dependencies-training-operators-7f5d4b4c55-n9d9l        0/1     Pending   0          2s</code></pre>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.4</span><span class="m-title">The lifecycle script</span><span class="m-sum">Every new node runs this script from S3 when it is created, including a replacement node.</span></summary>
+        <div class="m-body">
+          <p>I used the repo's <code>base-config</code> scripts unchanged and copied both to the stack's bucket.</p>
+          <pre><code>aws s3 cp .../LifecycleScripts/base-config/on_create.sh s3://$BUCKET/on_create.sh
+aws s3 cp .../LifecycleScripts/base-config/on_create_main.sh s3://$BUCKET/on_create_main.sh</code></pre>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/12-lifecycle-upload.log"><code>2026-12-07 09:35:16        591 on_create.sh
+2026-12-07 09:35:18       8727 on_create_main.sh</code></pre>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.5</span><span class="m-title">Creating the HyperPod cluster</span><span class="m-sum">This is the one call that turns an empty EKS cluster into a HyperPod cluster with nodes.</span></summary>
+        <div class="m-body">
+          <p>My input file, with the ARNs and IDs replaced by placeholders:</p>
+          <pre><code>{
+  "ClusterName": "hp-notes",
+  "Orchestrator": { "Eks": { "ClusterArn": "&lt;EKS cluster ARN&gt;" } },
+  "InstanceGroups": [{
+    "InstanceGroupName": "cpu-workers",
+    "InstanceType": "ml.m5.xlarge",
+    "InstanceCount": 2,
+    "LifeCycleConfig": { "SourceS3Uri": "s3://&lt;bucket&gt;", "OnCreate": "on_create.sh" },
+    "ExecutionRole": "&lt;execution role ARN&gt;",
+    "ThreadsPerCore": 2,
+    "InstanceStorageConfigs": [{ "EbsVolumeConfig": { "VolumeSizeInGB": 100 } }]
+  }],
+  "VpcConfig": { "SecurityGroupIds": ["&lt;sg&gt;"], "Subnets": ["&lt;private 10.1.0.0/16 subnet&gt;"] },
+  "NodeRecovery": "Automatic",
+  "Tags": [{ "Key": "project", "Value": "hyperpod-notes" }]
+}</code></pre>
+          <pre><code>aws sagemaker create-cluster --cli-input-json file://create_cluster.json</code></pre>
+          <p>I polled <code>describe-cluster</code> once a minute. <code>NodeRecovery: Automatic</code> is the setting that makes the replacement later work.</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/14-wait-cluster.log"><code>17:35:29 Creating
+17:36:30 Creating
+17:37:33 Creating
+17:38:36 InService
+...
+    "nodeRecovery": "Automatic",
+    "groups": [
+        {
+            "name": "cpu-workers",
+            "type": "ml.m5.xlarge",
+            "current": 0,
+            "target": 2,
+            "status": "InService"
+        }
+    ]</code></pre>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.6</span><span class="m-title">The nodes join EKS</span><span class="m-sum">The HyperPod nodes show up in kubectl like any other node, with HyperPod's own labels on them.</span></summary>
+        <div class="m-body">
+          <pre class="out" data-log="lab-cpu-cluster/redacted/15-wait-nodes.log"><code>17:38:50 currentCount=0 readyNodes=0
+17:39:54 currentCount=0 readyNodes=0
+17:40:58 currentCount=0 readyNodes=2
+...
+NAME                           STATUS   ROLES    AGE   VERSION               INSTANCE-TYPE   NODE-HEALTH-STATUS   DEEP-HEALTH-CHECK-STATUS
+hyperpod-i-054c8ca5ac7a79f8d   Ready    &lt;none&gt;   12s   v1.36.2-eks-7d6f6ec   ml.m5.xlarge    Schedulable
+hyperpod-i-0553a795628ddf50a   Ready    &lt;none&gt;   10s   v1.36.2-eks-7d6f6ec   ml.m5.xlarge    Schedulable</code></pre>
+          <p>The node names are <code>hyperpod-</code> plus the instance ID. The instance type label keeps the <code>ml.</code> prefix. The deep-health-check column is empty, as expected on CPU.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">2.7</span><span class="m-title">Shared storage for the checkpoint</span><span class="m-sum">A replaced node can only resume if the checkpoint lives somewhere every node can read.</span></summary>
+        <div class="m-body">
+          <p>I followed the workshop's FSx for Lustre page: an OIDC provider for the cluster, an IAM role for the CSI driver's service account with eksctl, the FSx CSI driver from its helm chart, then a StorageClass and a 1200 GiB claim. I picked <code>SCRATCH_2</code> because it has no backups and costs less.</p>
+          <pre><code>eksctl utils associate-iam-oidc-provider --cluster hp-notes-cluster --approve
+eksctl create iamserviceaccount --name fsx-csi-controller-sa --namespace kube-system \
+  --cluster hp-notes-cluster --attach-policy-arn &lt;FSx policy ARN&gt; --approve \
+  --role-name FSXLCSI-hp-notes-us-west-2 --tags project=hyperpod-notes
+helm upgrade --install aws-fsx-csi-driver aws-fsx-csi-driver/aws-fsx-csi-driver \
+  --namespace kube-system --set controller.serviceAccount.create=false</code></pre>
+          <pre><code>kind: StorageClass
+apiVersion: storage.k8s.io/v1
+metadata:
+  name: fsx-sc
+provisioner: fsx.csi.aws.com
+parameters:
+  subnetId: &lt;private 10.1.0.0/16 subnet&gt;
+  securityGroupIds: &lt;sg&gt;
+  deploymentType: SCRATCH_2
+  fileSystemTypeVersion: "2.15"
+  extraTags: "project=hyperpod-notes"
+mountOptions:
+  - flock</code></pre>
+          <p>The claim stayed <code>Pending</code> for about 9 minutes while FSx built the file system:</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/20-fsx-bound.log"><code>17:51:35 Pending
+17:52:38 Bound
+...
+    "type": "LUSTRE",
+    "deploy": "SCRATCH_2",
+    "gib": 1200,
+    "state": "AVAILABLE",</code></pre>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="job" data-stop data-c="#FFB3CF" data-icon="robot" data-title="The training job" data-say="The sample's PyTorchJob, three small edits, and a first run that failed." data-say2="Pinned packages and a writable folder fixed it." style="--c:#FFB3CF">
+    <div class="blog-head">
+      <h2>The training job</h2>
+      <p>Two workers, two processes each, checkpointing to /fsx every 2 epochs.</p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">3.1</span><span class="m-title">What I changed in the sample manifest</span><span class="m-sum">The auto-resume annotations, a health-label node selector, and a command that runs without a custom image.</span></summary>
+        <div class="m-body">
+          <p>My laptop is ARM, so instead of building the sample's x86 image I mounted the unchanged <code>ddp.py</code> from a ConfigMap into the public PyTorch base image. The sample's PyTorchJob template stayed, with these edits:</p>
+          <pre><code>metadata:
+  name: ddp
+  annotations:
+    sagemaker.amazonaws.com/enable-job-auto-resume: "true"
+    sagemaker.amazonaws.com/job-max-retry-count: "2"
+...
+      restartPolicy: OnFailure
+...
+          nodeSelector:
+            sagemaker.amazonaws.com/node-health-status: Schedulable
+          containers:
+            - name: pytorch
+              image: pytorch/pytorch:2.10.0-cuda12.6-cudnn9-runtime
+              command: ["bash","-c","pip install --break-system-packages --no-deps -r /workspace/requirements-pinned.txt &amp;&amp; cd /tmp &amp;&amp; torchrun --nproc_per_node=2 --nnodes=2 --rdzv-conf=timeout=1800 /workspace/ddp.py --total_epochs=50000 --save_every=2 --batch_size=32 --checkpoint_path=/fsx/snapshot.pt"]</code></pre>
+          <p>The node selector keeps pods off any node HyperPod has marked as not healthy. The long rendezvous timeout is the workshop's advice, so surviving workers wait out a replacement. The sample also runs an etcd pod for the rendezvous.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.2</span><span class="m-title">The first run failed</span><span class="m-sum">The sample's pip install was very slow at pod start, and then the script could not write its data folder.</span></summary>
+        <div class="m-body">
+          <p>My first command ran the sample's <code>pip install mlflow==2.13.2 sagemaker-mlflow==0.1.0</code> at pod start. The first pod ran for 25 minutes before it failed, and most of its log is pip trying versions, like this line:</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/22-ddp-running.log"><code>INFO: pip is looking at multiple versions of scipy to determine which version is compatible with other requirements. This could take a while.</code></pre>
+          <p>When training finally started, <code>ddp.py</code> tried to download MNIST into <code>./data</code>, and my working directory was the read-only ConfigMap mount:</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/24-ddp-error.log"><code>226:Using GLOO backend for CPU training
+...
+246:[rank0]: OSError: [Errno 30] Read-only file system: './data'</code></pre>
+          <p>The same log also had an etcd error from the elastic agent's lease thread:</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/24-ddp-error.log"><code>214:etcd.EtcdException: Raft Internal Error : nodePath /1/torchelastic/p2p/run_none : Not a file ()</code></pre>
+          <p>The fix was two small changes. I pinned the 50 packages pip had settled on into a requirements file, installed it with <code>--no-deps</code>, and ran <code>cd /tmp</code> before <code>torchrun</code>.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">3.3</span><span class="m-title">Training for real</span><span class="m-sum">With the fixes, both workers trained and saved a snapshot to FSx every 2 epochs.</span></summary>
+        <div class="m-body">
+          <pre class="out" data-log="lab-cpu-cluster/redacted/27-ddp-relaunch3.log"><code>ddp-worker-0            1/1     Running   0          92s   10.1.111.108   hyperpod-i-054c8ca5ac7a79f8d   &lt;none&gt;           &lt;none&gt;
+ddp-worker-1            1/1     Running   0          92s   10.1.73.163    hyperpod-i-0553a795628ddf50a   &lt;none&gt;           &lt;none&gt;
+...
+[RANK 0] Epoch 0 | Batchsize: 32 | Steps: 469 | Loss: 0.21951312544459758
+[RANK 1] Epoch 0 | Batchsize: 32 | Steps: 469 | Loss: 0.22620055471846798
+Epoch 0 | Training snapshot saved at /fsx/snapshot.pt
+Epoch 0 | Training snapshot saved at /fsx/snapshot.pt</code></pre>
+          <p>One worker per node. The pod IPs come from the <code>10.1.0.0/16</code> subnet, so the pods sit in my VPC even though the nodes don't live in my account.</p>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="replace" data-stop data-c="#FFC777" data-icon="wrench" data-title="Breaking a node" data-say="One label at 18:31:19, workers back in about one second, a new node about four minutes later." data-say2="Training picked up from the epoch 44 snapshot." style="--c:#FFC777">
+    <div class="blog-head">
+      <h2>Breaking a node</h2>
+      <p>The part I came for. All times are UTC from the logs and from Kubernetes object timestamps.</p>
+    </div>
+    <figure class="sketch-fig">
+      <svg class="sketch" viewBox="0 0 760 400" role="img" aria-labelledby="lab1-time-title lab1-time-desc">
+        <title id="lab1-time-title">The replacement timeline from my lab</title>
+        <desc id="lab1-time-desc">A timeline from left to right, not to scale, with three lanes for three nodes. Times along the top: 18:31:13 the epoch 44 snapshot is saved; 18:31:19 I label node B for replacement; 18:31:20 both workers are recreated, both on node A; 18:35:07 the replacement node C joins; 20:56 training reaches epoch 480. Node A's lane runs the whole way. Node B's lane stops at the label, with a red cross. Node C's lane starts at 18:35. A red note under node C says: the job never needed it, both workers fit on node A.</desc>
+        <path class="draw" pathLength="1" style="--d:.1s" d="M40 120 L730 122"/>
+        <path class="draw thin" pathLength="1" style="--d:.2s" d="M120 110 L120 132 M250 110 L251 132 M380 110 L380 132 M530 110 L531 132 M680 110 L680 132"/>
+        <g class="pop" style="--d:.3s">
+          <text class="t mid" x="120" y="40">18:31:13</text>
+          <text class="s mid" x="120" y="64">epoch 44</text>
+          <text class="s mid" x="120" y="86">snapshot saved</text>
+        </g>
+        <g class="pop" style="--d:.4s">
+          <text class="t mid" x="250" y="40">18:31:19</text>
+          <text class="s mid" x="250" y="64">I label node B</text>
+          <text class="s mid" x="250" y="86">for replacement</text>
+        </g>
+        <g class="pop" style="--d:.5s">
+          <text class="t mid" x="380" y="40">18:31:20</text>
+          <text class="s mid" x="380" y="64">both workers</text>
+          <text class="s mid" x="380" y="86">recreated on A</text>
+        </g>
+        <g class="pop" style="--d:.6s">
+          <text class="t mid" x="530" y="40">18:35:07</text>
+          <text class="s mid" x="530" y="64">node C joins</text>
+          <text class="s mid" x="530" y="86">Kubernetes</text>
+        </g>
+        <g class="pop" style="--d:.7s">
+          <text class="t mid" x="680" y="40">20:56</text>
+          <text class="s mid" x="680" y="64">epoch 480</text>
+          <text class="s mid" x="680" y="86">teardown</text>
+        </g>
+        <text class="t" x="10" y="186">A</text>
+        <g class="pop" style="--d:.8s"><rect class="f-green" x="40" y="164" width="690" height="34"/></g>
+        <path class="draw thin" pathLength="1" style="--d:.75s" d="M38 162 L732 164 L730 200 L40 198 Z"/>
+        <text class="s" x="52" y="188">worker-0 the whole time, then worker-1 and etcd too</text>
+        <text class="t" x="10" y="246">B</text>
+        <g class="pop" style="--d:.9s"><rect class="f-pink" x="40" y="224" width="210" height="34"/></g>
+        <path class="draw thin" pathLength="1" style="--d:.85s" d="M38 222 L252 224 L250 260 L40 258 Z"/>
+        <text class="s" x="52" y="248">worker-1, etcd</text>
+        <path class="draw red" pathLength="1" style="--d:1.1s" d="M262 226 L288 256 M288 226 L262 256"/>
+        <text class="s" x="300" y="248">shut down, removed from EKS</text>
+        <text class="t" x="10" y="306">C</text>
+        <g class="pop" style="--d:1s"><rect class="f-blue" x="530" y="284" width="200" height="34"/></g>
+        <path class="draw thin" pathLength="1" style="--d:.95s" d="M528 282 L732 284 L730 320 L530 318 Z"/>
+        <text class="s" x="542" y="308">new, Schedulable</text>
+        <text class="note-text pop" style="--d:1.3s" x="300" y="360">the job never needed C:</text>
+        <text class="note-text pop" style="--d:1.3s" x="300" y="384">both CPU workers fit on A</text>
+      </svg>
+      <figcaption>Spacing is not to scale. The gap between the label and node C is about 4 minutes; the run then went on for over 2 hours.</figcaption>
+    </figure>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">4.1</span><span class="m-title">Just before</span><span class="m-sum">A fresh checkpoint on FSx and two healthy nodes, so there was something to resume from.</span></summary>
+        <div class="m-body">
+          <pre class="out" data-log="lab-cpu-cluster/redacted/28-before-replace.log"><code>Epoch 44 | Training snapshot saved at /fsx/snapshot.ptEpoch 44 | Training snapshot saved at /fsx/snapshot.pt
+NAME                           STATUS   ROLES    AGE   VERSION               NODE-HEALTH-STATUS
+hyperpod-i-054c8ca5ac7a79f8d   Ready    &lt;none&gt;   50m   v1.36.2-eks-7d6f6ec   Schedulable
+hyperpod-i-0553a795628ddf50a   Ready    &lt;none&gt;   50m   v1.36.2-eks-7d6f6ec   Schedulable</code></pre>
+          <p>The two workers print over each other, which is why two log lines run together.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.2</span><span class="m-title">The label</span><span class="m-sum">One documented label asks HyperPod to replace the node, standing in for a real hardware fault.</span></summary>
+        <div class="m-body">
+          <p>I picked node B, which ran worker-1 and etcd.</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/29-label-replace.log"><code>### 2026-12-07T18:31:19Z
+$ kubectl label node hyperpod-i-0553a795628ddf50a sagemaker.amazonaws.com/node-health-status=UnschedulablePendingReplacement --overwrite=true
+node/hyperpod-i-0553a795628ddf50a labeled</code></pre>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.3</span><span class="m-title">The job came back in about a second</span><span class="m-sum">The training operator restarted both workers at once, and both landed on the healthy node.</span></summary>
+        <div class="m-body">
+          <pre class="out" data-log="lab-cpu-cluster/redacted/31-replace-evidence.log"><code>NAME                    CREATED                NODE                           STARTED
+ddp-worker-0            2026-12-07T18:31:20Z   hyperpod-i-054c8ca5ac7a79f8d   2026-12-07T18:31:20Z
+ddp-worker-1            2026-12-07T18:31:20Z   hyperpod-i-054c8ca5ac7a79f8d   2026-12-07T18:31:21Z
+etcd-59fb84c99b-wg8zg   2026-12-07T18:31:26Z   hyperpod-i-054c8ca5ac7a79f8d   2026-12-07T18:31:26Z
+...
+  Warning  PyTorchJobRestarting     19m                pytorchjob-controller                          PyTorchJob ddp is restarting because 1 Worker replica(s) failed.</code></pre>
+          <p>The job's own events also show HyperPod's resource-monitoring agent noting when the job started, so HyperPod was watching the job and not only the nodes.</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/31-replace-evidence.log"><code>  Normal   TrainingJobStarted       29m                hyperpod-kubernetes-resource-monitoring-agent  Training job Kubeflow v1 PyTorchJob started</code></pre>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.4</span><span class="m-title">The old node went away</span><span class="m-sum">The node shut down and Kubernetes removed it, because its instance no longer existed.</span></summary>
+        <div class="m-body">
+          <pre class="out" data-log="lab-cpu-cluster/redacted/31-replace-evidence.log"><code>default            19m         Normal    Shutdown                       node/hyperpod-i-0553a795628ddf50a                                    Shutdown manager detected shutdown event
+default            19m         Normal    NodeNotReady                   node/hyperpod-i-0553a795628ddf50a                                    Node hyperpod-i-0553a795628ddf50a status is now: NodeNotReady
+default            19m         Warning   NodeConditionDegraded          node/hyperpod-i-0553a795628ddf50a                                    Node condition degraded: Ready is False
+default            19m         Normal    DeletingNode                   node/hyperpod-i-0553a795628ddf50a                                    Deleting node hyperpod-i-0553a795628ddf50a because it does not exist in the cloud provider</code></pre>
+          <p>These events were read at 18:50, so "19m" puts them at about 18:31, right after the label.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.5</span><span class="m-title">The new node</span><span class="m-sum">HyperPod brought a new instance into the same group about 4 minutes after the label, with no action from me.</span></summary>
+        <div class="m-body">
+          <pre class="out" data-log="lab-cpu-cluster/redacted/31-replace-evidence.log"><code>NAME                           CREATED                HEALTH
+hyperpod-i-054c8ca5ac7a79f8d   2026-12-07T17:40:49Z   &lt;none&gt;
+hyperpod-i-0ff0538b6bb6bd450   2026-12-07T18:35:07Z   &lt;none&gt;</code></pre>
+          <p>It got the usual node pods: the VPC CNI, kube-proxy, the pod identity agent, the FSx CSI node driver and the HyperPod resource-monitoring agent pod. By 18:50 both nodes were labelled <code>Schedulable</code>, and both workers were still on node A:</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/30-watch-replace.log"><code>--- 18:50:21
+hyperpod-i-054c8ca5ac7a79f8d   Ready   &lt;none&gt;   69m   v1.36.2-eks-7d6f6ec   Schedulable
+hyperpod-i-0ff0538b6bb6bd450   Ready   &lt;none&gt;   15m   v1.36.2-eks-7d6f6ec   Schedulable
+ddp-worker-0 1/1 Running 0 19m hyperpod-i-054c8ca5ac7a79f8d
+ddp-worker-1 1/1 Running 0 19m hyperpod-i-054c8ca5ac7a79f8d
+etcd-59fb84c99b-wg8zg 1/1 Running 0 18m hyperpod-i-054c8ca5ac7a79f8d</code></pre>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.6</span><span class="m-title">Resumed from the checkpoint</span><span class="m-sum">Both ranks loaded the epoch 44 snapshot from FSx, so no finished epoch was lost.</span></summary>
+        <div class="m-body">
+          <pre class="out" data-log="lab-cpu-cluster/redacted/31-replace-evidence.log"><code>Using GLOO backend for CPU training
+Using GLOO backend for CPU training
+Loading snapshot
+Resuming training from snapshot at Epoch 44
+Loading snapshot
+Resuming training from snapshot at Epoch 44</code></pre>
+          <p>The run kept going until I started the teardown:</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/32-final-log.log"><code>### 2026-12-07T20:56:07Z
+...
+Epoch 480 | Training snapshot saved at /fsx/snapshot.pt</code></pre>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">4.7</span><span class="m-title">What my logs cannot tell me</span><span class="m-sum">Two gaps, so I don't claim more than I saw.</span></summary>
+        <div class="m-body">
+          <ul>
+            <li>My 15-second watch loop only started at 18:50 because my session was interrupted. The minute-by-minute view of the replacement is missing. The timeline above comes from Kubernetes timestamps and events, which are real but coarser.</li>
+            <li>The restart event came from the Kubeflow <code>pytorchjob-controller</code>. From these logs I can't tell how much HyperPod's auto-resume annotations added on top of <code>restartPolicy: OnFailure</code>.</li>
+          </ul>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="surprises" data-stop data-c="#FFE873" data-icon="chat" data-title="What surprised me" data-say="The things I would not have guessed from the docs." data-say2="The biggest one: the job did not wait for the new node." style="--c:#FFE873">
+    <div class="blog-head">
+      <h2>What surprised me</h2>
+      <p>The things I would not have guessed from reading alone.</p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">5.1</span><span class="m-title">The job did not wait for the new node</span><span class="m-sum">On CPU both workers fit on one m5.xlarge, so the scheduler simply packed them onto the healthy node.</span></summary>
+        <div class="m-body">
+          <p>I expected the job to sit and wait for the replacement. It didn't need to. A GPU job that needs a whole node per worker would have to wait for the new node, and that's where the long rendezvous timeout matters.</p>
+          <p class="my-take">My take: this is a good argument for asking for whole-node resources in real training jobs. Otherwise a restart can pack workers in a way you didn't plan for.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.2</span><span class="m-title">The EKS version list lagged</span><span class="m-sum">The docs I had said 1.31 to 1.37, but the API accepted only up to 1.36.</span></summary>
+        <div class="m-body">
+          <p>That mismatch cost me a full stack rebuild. Next time I'd make a cheap check first, before building an EKS cluster at the newest version.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.3</span><span class="m-title">InService came before the nodes</span><span class="m-sum">The cluster said InService with zero current nodes, and the nodes joined about 2.5 minutes later.</span></summary>
+        <div class="m-body">
+          <p>So I wouldn't take <code>InService</code> as "ready for jobs". Wait for the nodes in <code>kubectl get nodes</code> instead.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.4</span><span class="m-title">The launch time did not change</span><span class="m-sum">The replacement instance showed the same launch time as the original two.</span></summary>
+        <div class="m-body">
+          <pre class="out" data-log="lab-cpu-cluster/redacted/30-watch-replace.log"><code>        "id": "i-0ff0538b6bb6bd450",
+        "status": "Running",
+        "launched": "2026-12-07T09:38:09-08:00"</code></pre>
+          <p>To spot a replaced node, look at the instance ID or the Kubernetes node's creation time instead.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.5</span><span class="m-title">The sample needed help on CPU</span><span class="m-sum">The runtime pip install and the download folder both broke when I skipped the sample's own image.</span></summary>
+        <div class="m-body">
+          <p>Both are side effects of my shortcut, not bugs in the sample. If you build the sample's image as the workshop says, you don't hit them. I didn't, because the workshop asks for an x86 machine to build it and my laptop is ARM.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">5.6</span><span class="m-title">Things I did not install showed up</span><span class="m-sum">A GuardDuty agent landed on the new node, and the sample's autoscaler complained about metrics.</span></summary>
+        <div class="m-body">
+          <p>The GuardDuty pod came from account-wide EKS runtime monitoring, not from the lab. The sample's <code>elasticPolicy</code> creates a HorizontalPodAutoscaler, and my cluster has no metrics server:</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/31-replace-evidence.log"><code>default            4m17s       Warning   FailedGetResourceMetric        horizontalpodautoscaler/ddp                                          failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server could not find the requested resource (get pods.metrics.k8s.io)</code></pre>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="cleanup" data-stop data-c="#A6DCF7" data-icon="wrench" data-title="Tearing it down" data-say="Kubernetes objects first, then the HyperPod cluster, then the stack." data-say2="Every resource checked with a describe call afterwards. About 4.70 dollars." style="--c:#A6DCF7">
+    <div class="blog-head">
+      <h2>Tearing it down</h2>
+      <p>Done the same afternoon, in the reverse order of the setup.</p>
+    </div>
+    <p class="tree-tools"><button type="button" data-open>Open all</button><button type="button" data-close>Close all</button></p>
+    <ul class="tree">
+      <li><details class="method">
+        <summary><span class="m-num">6.1</span><span class="m-title">The order</span><span class="m-sum">Delete the claim before the cluster, or the FSx file system outlives the cluster it served.</span></summary>
+        <div class="m-body">
+          <pre><code>kubectl delete -f ddp.yaml; kubectl delete configmap ddp-code
+kubectl delete pvc fsx-claim     # reclaim policy Delete removes the FSx file system
+kubectl delete sc fsx-sc; helm uninstall aws-fsx-csi-driver -n kube-system
+eksctl delete iamserviceaccount --name fsx-csi-controller-sa --namespace kube-system --cluster hp-notes-cluster --wait
+aws iam delete-open-id-connect-provider --open-id-connect-provider-arn &lt;this cluster's provider&gt;
+helm uninstall hyperpod-dependencies -n kube-system
+aws sagemaker delete-cluster --cluster-name hp-notes
+aws s3 rm s3://$BUCKET --recursive
+aws cloudformation delete-stack --stack-name hp-notes-infra
+aws logs delete-log-group --log-group-name /aws/eks/hp-notes-cluster/cluster   # and the HyperPod one</code></pre>
+          <p>FSx took about 5 minutes to delete, and the HyperPod cluster about 6:</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/teardown-04-hyperpod-cluster.log"><code>21:01:51 Deleting
+...
+21:07:40 Deleting
+21:08:12
+An error occurred (ResourceNotFound) when calling the DescribeCluster operation: Cluster with name hp-notes not found</code></pre>
+          <p>Before deleting the stack I checked that no network interfaces were left in the HyperPod subnet, because the workshop's cleanup page warns that leftovers block subnet deletion.</p>
+          <pre class="out" data-log="lab-cpu-cluster/redacted/teardown-05-eni-check.log"><code>21:08:20 enis=0</code></pre>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.2</span><span class="m-title">Proof that it is gone</span><span class="m-sum">A list or describe call for every resource, so I'm not trusting a delete that only looked successful.</span></summary>
+        <div class="m-body">
+          <pre class="out" data-log="lab-cpu-cluster/redacted/teardown-evidence.log"><code>$ aws sagemaker list-clusters --name-contains hp-notes --query ClusterSummaries
+[]
+...
+$ aws eks list-clusters
+{
+    "clusters": []
+}
+...
+An error occurred (FileSystemNotFound) when calling the DescribeFileSystems operation:
+...
+An error occurred (404) when calling the HeadBucket operation: Not Found
+...
+An error occurred (NoSuchEntity) when calling the GetRole operation: The role with name hp-notes-ExecutionRole-us-west-2 cannot be found.
+...
+$ aws logs describe-log-groups --log-group-name-prefix /aws/sagemaker/Clusters/hp-notes --query logGroups
+[]</code></pre>
+          <p>Both stacks (the 1.37 attempt and the 1.36 one) show <code>DELETE_COMPLETE</code>. Both VPCs, all 4 NAT gateways and all 4 Elastic IPs from the two attempts come back as deleted or not found.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.3</span><span class="m-title">What is still there</span><span class="m-sum">One role the service made for itself, and some stale tag entries.</span></summary>
+        <div class="m-body">
+          <ul>
+            <li>HyperPod created the service-linked role <code>AWSServiceRoleForSageMakerHyperPod</code> during the lab. It costs nothing, and I left it in place on purpose.</li>
+            <li>The tagging API still listed 6 resources tagged <code>project=hyperpod-notes</code>. I described each one: the NAT gateways say <code>deleted</code>, and the VPC, the endpoints and the cluster are not found. The tag index lags behind the deletes.</li>
+          </ul>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.4</span><span class="m-title">What it cost</span><span class="m-sum">About $4.70, estimated from the hours each resource ran at us-west-2 list prices.</span></summary>
+        <div class="m-body">
+          <p>The two ml.m5.xlarge nodes were the biggest line, $1.63 for about 3.5 hours. FSx came to $0.76. The EKS control planes and NAT gateways came to about $0.90 across both attempts. That makes $3.48 of fixed cost, plus about $1.20 that I estimated for NAT data and log traffic. It isn't a billed figure, since the bill shows up a day later. Prices are on the <a href="https://aws.amazon.com/sagemaker/pricing/">SageMaker pricing page</a>.</p>
+        </div>
+      </details></li>
+      <li><details class="method">
+        <summary><span class="m-num">6.5</span><span class="m-title">What I skipped</span><span class="m-sum">The second lab, two teams sharing this cluster with task governance, did not happen.</span></summary>
+        <div class="m-body">
+          <p>I ran out of the time I had given myself, so I tore down instead. My notes on task governance are reading notes only, on the <a href="../sharing-and-serving/index.html#governance">Sharing, watching and serving</a> page.</p>
+        </div>
+      </details></li>
+    </ul>
+  </section>
+  <section class="wrap blog" id="sources" data-stop data-c="#BDEBA3" data-icon="doc" data-title="Sources" data-say="The sample, the workshop pages and the docs I leaned on." data-say2="Plus my own lab logs, which stay private because they hold account details." style="--c:#BDEBA3">
+    <div class="blog-head">
+      <h2>Sources</h2>
+      <p>The sample and the pages I followed. The outputs above come from my own lab logs.</p>
+    </div>
+    <ul class="source-list">
+      <li><a href="https://github.com/aws-samples/awsome-distributed-training/tree/main/examples/training/ddp">GitHub: the PyTorch DDP example in aws-samples/awsome-distributed-training</a></li>
+      <li><a href="https://github.com/aws-samples/awsome-distributed-training/blob/main/examples/training/ddp/kubernetes/ddp-custom-container.yaml-template">GitHub: the DDP PyTorchJob template I started from</a></li>
+      <li><a href="https://github.com/aws-samples/awsome-distributed-training/blob/main/architectures/sagemaker-hyperpod-eks/cfn-templates/hyperpod-eks-full-stack.yaml">GitHub: hyperpod-eks-full-stack.yaml, the infrastructure stack</a></li>
+      <li><a href="https://github.com/aws-samples/awsome-distributed-training/blob/main/1.architectures/7.sagemaker-hyperpod-eks/LifecycleScripts/base-config/on_create.sh">GitHub: the base-config lifecycle script</a></li>
+      <li><a href="https://github.com/aws/sagemaker-hyperpod-cli/tree/main/helm_chart/HyperPodHelmChart">GitHub: the HyperPod helm chart in aws/sagemaker-hyperpod-cli</a></li>
+      <li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/04-pytorch-cpu-ddp">Workshop: PyTorch DDP on CPU (t3/m5/c5)</a></li>
+      <li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/01-cluster/06-fsx-for-lustre">Workshop: Setup FSx for Lustre File System</a></li>
+      <li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/08-resiliency/03-job-auto-resume">Workshop: Enable job auto-resume</a></li>
+      <li><a href="https://catalog.us-east-1.prod.workshops.aws/workshops/2433d39e-ccfe-4c00-9d3d-9917b729258e/en-US/14-cleanup">Workshop: Cleanup</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-operate-cli-command-create-cluster.html">AWS docs: Creating a SageMaker HyperPod cluster (EKS, AWS CLI)</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-install-packages-using-helm-chart.html">AWS docs: Installing packages on the EKS cluster using Helm</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-prerequisites.html">AWS docs: Getting started with Amazon EKS support in SageMaker HyperPod</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-manual.html">AWS docs: Manually quarantine, replace, or reboot a node</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-health-monitoring-agent.html">AWS docs: Health Monitoring System</a></li>
+      <li><a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod-eks-resiliency-deep-health-checks.html">AWS docs: Deep health checks</a></li>
+      <li><a href="https://aws.amazon.com/sagemaker/pricing/">AWS: SageMaker pricing</a></li>
+    </ul>
+  </section>
+  <footer class="wrap" id="contact" data-stop data-c="#FFB3CF" data-icon="mail" data-title="End of the road" data-say="Thanks for making it this far. If any of this helped you, drop me a line at morteza.kiadi@gmail.com." data-say2="More of my work is on my about-me page.">
+    <div class="foot">
+      <div>
+        <h2>Let's talk</h2>
+        <p>If you're working on agents, LLM infrastructure or Kubernetes, I'd like to hear about it. Email is the best way to reach me: <a href="mailto:morteza.kiadi@gmail.com">morteza.kiadi@gmail.com</a>.</p>
+      </div>
+      <a class="note" href="https://mortezakiadi.github.io/aboutme/">
+        <span class="note-title">More of my work</span>
+        <span class="note-body">AI research notes, Kubernetes deep dives and platform designs.</span>
+        <span class="note-cta">Visit my page</span>
+      </a>
+    </div>
+    <p class="fine">Morteza Kiadi, 2026. These are my own notes from learning SageMaker HyperPod. The facts come from the <a href="https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-hyperpod.html">AWS SageMaker HyperPod documentation</a>, AWS workshops and public AWS GitHub repos, and every page ends with its sources. The source for this site lives in the <a href="https://github.com/mortezakiadi/HyperPod">HyperPod repo</a>.</p>
+  </footer>
+</main>
+<div class="triplog off" aria-live="polite"><span class="face tl-face" aria-hidden="true"><img src="../assets/avatar.png" width="360" height="360" alt=""><img class="blink" src="../assets/avatar-blink.png" width="360" height="360" alt=""></span><span class="tl-num"></span><span class="tl-title"></span><span class="tl-body"></span></div>
+<script src="../assets/road.js"></script>
+<script>
+  // Open all and Close all buttons for each branch
+  document.querySelectorAll(".tree-tools").forEach(function (t) {
+    var list = t.nextElementSibling;
+    t.querySelector("[data-open]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = true; }); };
+    t.querySelector("[data-close]").onclick = function () { list.querySelectorAll("details").forEach(function (d) { d.open = false; }); };
+  });
+</script>
+</body>
+</html>

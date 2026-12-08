@@ -103,6 +103,7 @@
         <summary><span class="m-num">1.3</span><span class="m-title">How I wrote these notes</span><span class="m-sum">Facts come from the sources at the end of each page; my opinions are marked as "My take".</span></summary>
         <div class="m-body">
           <p>I read the HyperPod docs, three AWS workshops and four public AWS GitHub repos. The snippets are short pieces from those docs and repos, there to show the shape of a thing, not to be copied into production.</p>
+          <p>The lab page is different: its outputs come from a small cluster I built in my own AWS account and deleted the same day.</p>
         </div>
       </details></li>
     </ul>
@@ -171,6 +172,21 @@
             <span class="note-body">HyperPod against plain EKS with Karpenter, SageMaker training jobs and ParallelCluster, and when I'd skip it.</span>
             <span class="note-tags">Notes, 1 drawing</span>
             <span class="note-cta">Open the notes</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+    <div class="cluster cluster--green" id="labs" data-stop data-c="#BDEBA3" data-icon="wrench" data-title="The lab" data-say="One hands-on lab in my own AWS account, built, broken on purpose and torn down." data-say2="Every output on it is copied from my lab logs.">
+      <div class="cluster-head">
+        <h3>The lab</h3>
+      </div>
+      <ul class="notes">
+        <li>
+          <a class="note" style="--r:-1deg" href="lab-cpu-cluster/index.html">
+            <span class="note-title">Lab 1: a CPU cluster, a DDP job and a node replacement</span>
+            <span class="note-body">Two ml.m5.xlarge nodes on EKS, the AWS DDP sample checkpointing to FSx, one node replaced, and the job resuming from its checkpoint.</span>
+            <span class="note-tags">Lab, 2 drawings</span>
+            <span class="note-cta">Open the lab</span>
           </a>
         </li>
       </ul>
